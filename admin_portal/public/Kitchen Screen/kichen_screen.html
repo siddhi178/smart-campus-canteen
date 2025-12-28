@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kitchen Display - CampusServe</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- CSS VARIABLES --- */
+        :root {
+            --bg-body: #F4F6F8;
+            --white: #FFFFFF;
+            --primary-green: #2E7D32;
+            --light-green: #E8F5E9;
+            --accent-green: #4CAF50;
+            --text-dark: #1F2937;
+            --text-light: #6B7280;
+            --danger-red: #DC2626;
+            --warning-orange: #F59E0B;
+        }
+
+        /* --- GLOBAL RESET --- */
+        * { 
+            margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif;
+            -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+            cursor: default;
+        }
+        
+        body { background-color: var(--bg-body); padding: 20px; overflow-x: hidden; }
+
+        /* --- HEADER --- */
+        .kds-header { 
+            display: flex; justify-content: space-between; align-items: center; 
+            margin-bottom: 25px; background: var(--white); padding: 15px 25px; 
+            border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); border: 1px solid #E5E7EB;
+        }
+        .kds-title { font-size: 1.5rem; font-weight: 700; color: var(--primary-green); display: flex; align-items: center; gap: 10px; }
+        .clock { font-size: 1.5rem; font-weight: 600; color: var(--text-dark); background: var(--light-green); padding: 5px 15px; border-radius: 10px; }
+
+        /* --- GRID LAYOUT --- */
+        .orders-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); 
+            gap: 25px; 
+        }
+
+        /* --- ORDER CARD --- */
+        .order-card {
+            background: var(--white); border-radius: 16px; overflow: hidden;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.06); border: 1px solid #E5E7EB;
+            display: flex; flex-direction: column; position: relative;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .order-card:hover { transform: translateY(-3px); box-shadow: 0 15px 30px -5px rgba(0,0,0,0.1); }
+        
+        /* CARD HEADER */
+        .card-header { 
+            padding: 15px 20px; border-bottom: 1px solid #F3F4F6; 
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .token-group { display: flex; flex-direction: column; }
+        .token-number { font-size: 1.4rem; font-weight: 800; color: var(--text-dark); line-height: 1.1; }
+        .order-id { font-size: 0.8rem; color: var(--text-light); font-weight: 500; }
+
+        /* COUNTDOWN BADGE */
+        .timer-badge { 
+            background: var(--light-green); color: var(--primary-green); 
+            padding: 6px 12px; border-radius: 20px; font-size: 1rem; font-weight: 700; 
+            display: flex; align-items: center; gap: 6px; border: 1px solid #C8E6C9;
+        }
+        .timer-badge.late { background: #FEE2E2; color: var(--danger-red); border-color: #FECACA; animation: pulse 2s infinite; }
+
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
+
+        /* PROGRESS BAR (Decreasing) */
+        .progress-container { 
+            height: 6px; width: 100%; background: #E5E7EB; 
+        }
+        .progress-bar { 
+            height: 100%; background: var(--accent-green); width: 100%; 
+            transition: width 1s linear, background-color 0.5s; 
+        }
+        .progress-bar.warning { background: var(--warning-orange); }
+        .progress-bar.danger { background: var(--danger-red); }
+
+        /* BODY Items */
+        .card-body { padding: 0 20px 10px 20px; flex: 1; }
+        .item-row { 
+            display: flex; justify-content: space-between; align-items: center; 
+            padding: 12px 0; border-bottom: 1px dashed #E5E7EB; 
+        }
+        .item-row:last-child { border-bottom: none; }
+        .item-left { display: flex; align-items: center; gap: 10px; }
+        .qty-circle { 
+            width: 26px; height: 26px; background: var(--light-green); color: var(--primary-green); 
+            border-radius: 50%; font-size: 0.85rem; font-weight: 700; 
+            display: flex; align-items: center; justify-content: center; border: 1px solid #C8E6C9;
+        }
+        .item-name { font-size: 0.95rem; font-weight: 600; color: var(--text-dark); }
+        .item-time { font-size: 0.75rem; color: #9CA3AF; font-weight: 500; background: #F3F4F6; padding: 2px 6px; border-radius: 4px; }
+
+        /* FOOTER ACTIONS */
+        .card-footer { padding: 15px 20px 5px 20px; background: #FAFAFA; border-top: 1px solid #F3F4F6; display: flex; flex-direction: column; gap: 10px; }
+        
+        .btn-ready { 
+            width: 100%; padding: 12px; background: var(--primary-green); color: white; 
+            border: none; border-radius: 10px; font-size: 1rem; font-weight: 600; 
+            cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px;
+            box-shadow: 0 4px 6px rgba(46, 125, 50, 0.2);
+        }
+        .btn-ready:hover { background: #1b5e20; transform: translateY(-1px); }
+
+        /* EXPANDABLE CANCEL SECTION */
+        .expand-btn {
+            width: 100%; text-align: center; color: #9CA3AF; cursor: pointer; padding: 5px;
+            font-size: 1.2rem; transition: 0.3s;
+        }
+        .expand-btn:hover { color: var(--text-dark); transform: translateY(2px); }
+        .expand-btn.open { transform: rotate(180deg); }
+
+        .hidden-options {
+            max-height: 0; overflow: hidden; transition: max-height 0.3s ease-out;
+            padding: 0 5px;
+        }
+        .hidden-options.show { max-height: 60px; padding-bottom: 10px; }
+
+        .btn-cancel {
+            width: 100%; padding: 10px; background: #FEF2F2; color: var(--danger-red);
+            border: 1px solid #FECACA; border-radius: 8px; font-weight: 600; font-size: 0.9rem;
+            cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px;
+        }
+        .btn-cancel:hover { background: #FEE2E2; }
+
+    </style>
+</head>
+<body>
+
+    <div class="kds-header">
+        <div class="kds-title"><i class="fas fa-utensils"></i> Live Kitchen Queue</div>
+        <div class="clock" id="clock">12:00:00</div>
+    </div>
+
+    <div class="orders-grid" id="ordersGrid">
+        </div>
+
+    <script>
+        // --- 1. CONFIGURATION ---
+        const ordersData = [
+            {
+                id: 101, token: "T-24",
+                items: [
+                    { name: "Veg Burger", qty: 2, time: 10 }, 
+                    { name: "Coke", qty: 2, time: 2 }
+                ],
+                // Placed 2 mins ago (Fresh)
+                placedAt: Date.now() - (1000 * 60 * 2), 
+            },
+            {
+                id: 102, token: "T-22",
+                items: [
+                    { name: "Noodles", qty: 1, time: 8 },
+                    { name: "Manchurian", qty: 1, time: 12 }
+                ],
+                // Placed 10 mins ago (Almost ready)
+                placedAt: Date.now() - (1000 * 60 * 10), 
+            },
+            {
+                id: 103, token: "T-19",
+                items: [
+                    { name: "Masala Dosa", qty: 1, time: 15 },
+                ],
+                // Placed 18 mins ago (Late!)
+                placedAt: Date.now() - (1000 * 60 * 18), 
+            }
+        ];
+
+        // --- 2. RENDER LOGIC ---
+        const grid = document.getElementById('ordersGrid');
+
+        function renderOrders() {
+            grid.innerHTML = '';
+            ordersData.forEach(order => {
+                const card = createOrderCard(order);
+                grid.appendChild(card);
+            });
+        }
+
+        function createOrderCard(order) {
+            let totalEstMins = 0;
+            let itemsHtml = '';
+            
+            order.items.forEach(item => {
+                totalEstMins += item.time;
+                itemsHtml += `
+                    <div class="item-row">
+                        <div class="item-left">
+                            <div class="qty-circle">${item.qty}</div>
+                            <span class="item-name">${item.name}</span>
+                        </div>
+                        <div class="item-time">${item.time}m</div>
+                    </div>`;
+            });
+
+            const div = document.createElement('div');
+            div.className = 'order-card';
+            div.id = `card-${order.id}`;
+            div.dataset.placed = order.placedAt;
+            div.dataset.estimate = totalEstMins; 
+
+            div.innerHTML = `
+                <div class="card-header">
+                    <div class="token-group">
+                        <div class="token-number">${order.token}</div>
+                        <div class="order-id">#ORD-${order.id}</div>
+                    </div>
+                    <div class="timer-group">
+                        <div class="timer-badge" id="timer-${order.id}">--:--</div>
+                    </div>
+                </div>
+
+                <div class="progress-container">
+                    <div class="progress-bar" id="bar-${order.id}"></div>
+                </div>
+
+                <div class="card-body">
+                    ${itemsHtml}
+                </div>
+
+                <div class="card-footer">
+                    <button class="btn-ready" onclick="completeOrder('${order.id}')">
+                        Mark Ready <i class="fas fa-check-circle"></i>
+                    </button>
+                    
+                    <div class="expand-btn" onclick="toggleOptions('${order.id}', this)">
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                    
+                    <div class="hidden-options" id="opt-${order.id}">
+                        <button class="btn-cancel" onclick="removeOrder('${order.id}')">
+                            <i class="fas fa-ban"></i> Cancel Order
+                        </button>
+                    </div>
+                </div>
+            `;
+            return div;
+        }
+
+        // --- 3. TIMER & PROGRESS BAR LOGIC (DECREASING) ---
+        function updateLiveStatus() {
+            const now = Date.now();
+            document.getElementById('clock').innerText = new Date().toLocaleTimeString('en-US', { hour12: true });
+
+            const cards = document.querySelectorAll('.order-card');
+            cards.forEach(card => {
+                const placedAt = parseInt(card.dataset.placed);
+                const totalDurationMins = parseInt(card.dataset.estimate);
+                const totalDurationMs = totalDurationMins * 60 * 1000;
+                
+                // Calculate time passed
+                const elapsedMs = now - placedAt;
+                
+                // Calculate remaining time
+                let remainingMs = totalDurationMs - elapsedMs;
+                
+                const timerBadge = card.querySelector(`#timer-${card.id.split('-')[1]}`);
+                const bar = card.querySelector('.progress-bar');
+
+                // If time is up (Negative remaining)
+                if (remainingMs <= 0) {
+                    timerBadge.innerText = "OVERDUE";
+                    timerBadge.classList.add('late');
+                    bar.style.width = "100%"; // Full bar
+                    bar.classList.add('danger'); // Red
+                } else {
+                    // Normal countdown
+                    const remSecs = Math.floor(remainingMs / 1000);
+                    const m = Math.floor(remSecs / 60).toString().padStart(2, '0');
+                    const s = (remSecs % 60).toString().padStart(2, '0');
+                    
+                    timerBadge.innerText = `${m}:${s}`;
+                    timerBadge.classList.remove('late');
+
+                    // Progress Bar Logic (Shrinking)
+                    // At start (0 elapsed), width is 100%. At end, width is 0%.
+                    let percentage = (remainingMs / totalDurationMs) * 100;
+                    bar.style.width = `${percentage}%`;
+                    
+                    bar.classList.remove('warning', 'danger');
+                    if(percentage < 30) {
+                        bar.classList.add('warning'); // Orange when running low
+                    }
+                }
+            });
+        }
+
+        // --- 4. INTERACTIONS ---
+        function toggleOptions(id, btn) {
+            const options = document.getElementById(`opt-${id}`);
+            options.classList.toggle('show');
+            btn.classList.toggle('open');
+        }
+
+        function completeOrder(id) {
+            const card = document.getElementById(`card-${id}`);
+            card.style.transform = "scale(0.95)";
+            card.style.opacity = "0.5";
+            setTimeout(() => card.remove(), 200);
+        }
+
+        function removeOrder(id) {
+            if(confirm("Are you sure you want to cancel this order?")) {
+                completeOrder(id);
+            }
+        }
+
+        // Init
+        renderOrders();
+        setInterval(updateLiveStatus, 1000); // 1-second Tick
+
+    </script>
+</body>
+</html>

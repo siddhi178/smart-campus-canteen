@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Orders - CampusServe</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* --- THEME VARIABLES --- */
+        :root {
+            --bg-color: #f4f7f6;
+            --sidebar-bg: #e8f5e9;
+            --primary-green: #4caf50;
+            --text-dark: #333;
+            --card-radius: 12px;
+            --panel-bg: #e8f5e9;
+            
+            /* Status Colors */
+            --btn-prep-bg: #e1bee7; 
+            --btn-prep-text: #4a148c;
+            --btn-ready-bg: #ffcc80; 
+            --btn-ready-text: #e65100;
+        }
+
+        /* --- GLOBAL RESET & NO BLINKING FIX --- */
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+            font-family: 'Segoe UI', sans-serif;
+
+            /* PREVENT BLINKING / SELECTION EVERYWHERE */
+            -webkit-user-select: none; /* Safari */
+            -moz-user-select: none;    /* Firefox */
+            -ms-user-select: none;     /* IE/Edge */
+            user-select: none;         /* Standard */
+            
+            /* REMOVE BLUE HIGHLIGHT ON MOBILE */
+            -webkit-tap-highlight-color: transparent; 
+        }
+
+        /* EXCEPTION: Allow typing in Inputs */
+        input, textarea {
+            -webkit-user-select: text !important;
+            -moz-user-select: text !important;
+            -ms-user-select: text !important;
+            user-select: text !important;
+            cursor: text;
+        }
+
+        /* REMOVE FOCUS OUTLINES */
+        *:focus {
+            outline: none !important;
+        }
+
+        body { display: flex; height: 100vh; background-color: var(--bg-color); overflow: hidden; }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 250px; background-color: #E7F3EB; padding: 20px;
+            display: flex; flex-direction: column; border-right: 1px solid #dcdcdc;
+        }
+        .logo { color: #007E00; font-size: 1.5rem; font-weight: bold; margin-bottom: 40px; text-align: center; cursor: default; }
+        .nav-links { list-style: none; }
+        .nav-links li { margin-bottom: 15px; }
+        .nav-links a { text-decoration: none; color: var(--text-dark); font-size: 1rem; font-weight: 500; display: block; padding: 10px 15px; border-radius: 16px; transition: 0.3s; cursor: pointer; }
+        .nav-links a.active { background-color: #fff; color: #016301; font-size: 18px; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .nav-links a:hover { background-color: #c8e6c9; }
+
+        /* --- MAIN CONTENT --- */
+        .main-content { flex: 1; padding: 20px 30px; overflow-y: auto; display: flex; flex-direction: column; }
+
+        /* HEADER */
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-shrink: 0;}
+        .search-box { background: #E8F5E9; padding: 10px 20px; border-radius: 20px; display: flex; align-items: center; width: 300px; border: 1px solid #C8E6C9; }
+        .search-box input { border: none; background: transparent; outline: none; width: 100%; margin-left: 10px;}
+        .user-actions { display: flex; align-items: center; gap: 20px; }
+        .notification { position: relative; background: #E8F5E9; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+        .notification i { color: #fdd835; font-size: 18px; -webkit-text-stroke: 1px #333; }
+        .menu-toggle-btn { width: 40px; height: 40px; border-radius: 8px; border: 2px solid #4caf50; color: #4caf50; display: flex; align-items: center; justify-content: center; cursor: pointer; background: #fff; }
+
+        /* --- RIGHT SIDEBAR MENU --- */
+        .right-sidebar-menu {
+            position: fixed; top: 0; right: -320px; width: 300px; height: 100vh;
+            background-color: var(--panel-bg); z-index: 1200; box-shadow: -5px 0 15px rgba(0,0,0,0.1);
+            transition: right 0.4s ease-in-out; padding: 30px 20px; display: flex; flex-direction: column;
+        }
+        .right-sidebar-menu.open { right: 0; }
+        .close-menu-btn { position: absolute; top: 20px; left: 20px; font-size: 1.2rem; cursor: pointer; color: #1b5e20; }
+        .action-buttons { display: flex; flex-direction: column; gap: 15px; margin-top: 40px; }
+        .action-link { background: #fff; padding: 15px; border-radius: 12px; text-decoration: none; color: #1b5e20; font-weight: bold; border: 1px solid #c8e6c9; text-align: center; cursor: pointer;}
+
+        /* --- FILTERS --- */
+        .filters-container { display: flex; justify-content: flex-end; gap: 10px; margin-bottom: 25px; flex-wrap: wrap; }
+        .filter-pill { border: none; background: #fff; padding: 8px 20px; border-radius: 20px; cursor: pointer; font-weight: 500; color: #555; font-size: 13px; transition: 0.3s; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .filter-pill:hover { background-color: #f1f8e9; }
+        .filter-pill.active { background-color: #1b5e20; color: #fff; box-shadow: 0 4px 8px rgba(27, 94, 32, 0.3); }
+
+        /* --- HISTORY TOOLBAR --- */
+        .history-toolbar { 
+            display: none; 
+            background: #fff; padding: 10px 15px; border-radius: 12px; margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05); align-items: center; justify-content: space-between;
+        }
+        .history-toolbar.show { display: flex; }
+        
+        .time-filters { display: flex; gap: 5px; align-items: center; }
+        .time-btn { border: 1px solid #ccc; background: transparent; padding: 5px 12px; border-radius: 15px; font-size: 0.8rem; cursor: default; }
+        .time-btn.active { background: #e8f5e9; border-color: #4caf50; color: #1b5e20; font-weight: bold; }
+
+        .history-search { display: flex; align-items: center; background: #f4f7f6; padding: 5px 12px; border-radius: 8px; border: 1px solid #ddd; }
+        .history-search input { border: none; background: transparent; outline: none; font-size: 0.9rem; margin-left: 5px; width: 120px; }
+
+        /* --- READY QUEUE --- */
+        .ready-section-title { color: #1b5e20; font-weight: 600; margin-bottom: 10px; font-size: 1.1rem; }
+        .ready-queue-container {
+            display: flex; gap: 15px; overflow-x: auto; padding: 5px 5px 20px 5px; margin-bottom: 10px;
+            scrollbar-width: thin; scrollbar-color: #a5d6a7 transparent;
+            align-items: flex-start; min-height: 110px;
+        }
+        .ready-token-card {
+            background: #c8e6c9; border: 2px solid #a5d6a7; border-radius: 12px;
+            cursor: pointer; transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            display: flex; flex-direction: row; overflow: hidden; height: 90px; flex-shrink: 0;
+            position: relative; box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        .ready-token-card .token-left { width: 80px; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .ready-token-card .token-left h3 { color: #1b5e20; font-size: 1.6rem; margin: 0; font-weight: bold; }
+        .ready-token-card .token-details { width: 0; opacity: 0; background: #fff; display: flex; flex-direction: column; justify-content: center; padding: 0; transition: all 0.3s ease; border-left: 1px dashed #ccc; }
+        .ready-token-card .token-action { width: 0; opacity: 0; background: #e8f5e9; display: flex; align-items: center; justify-content: center; transition: all 0.3s ease; cursor: pointer; }
+        .ready-token-card .token-action:hover { background: #c8e6c9; }
+        
+        .ready-token-card.expanded { width: auto; border: 2px solid #2e7d32; background: #fff; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .ready-token-card.expanded .token-left { background: #c8e6c9; }
+        .ready-token-card.expanded .token-details { width: auto; opacity: 1; padding: 0 20px; min-width: 180px; }
+        .ready-token-card.expanded .token-action { width: 60px; opacity: 1; border-left: 1px solid #dce9df; }
+
+        .items-grid { display: grid; grid-template-columns: 25px 1fr; gap: 5px; align-items: center; }
+        .qty-span { font-weight: 700; color: #2e7d32; font-size: 0.9rem; }
+        .item-span { color: #333; font-size: 0.9rem; font-weight: 500; white-space: nowrap; }
+
+        /* --- ORDERS GRID --- */
+        .orders-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; align-items: start; transition: 0.3s; }
+        
+        .column-container {
+            background: #fff; border: 1px solid #e0e0e0; border-radius: 16px;
+            padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); min-height: 500px;
+        }
+        .column-header {
+            font-size: 1.2rem; font-weight: 600; color: #1b5e20; margin-bottom: 20px;
+            padding-bottom: 10px; border-bottom: 2px solid #e8f5e9; display: flex; justify-content: space-between;
+        }
+
+        .order-card {
+            background: #fff; border-radius: 12px; border: 1px solid #eee; margin-bottom: 15px;
+            transition: all 0.2s ease; overflow: hidden;
+        }
+        .order-card:hover { border-color: #c8e6c9; box-shadow: 0 3px 8px rgba(0,0,0,0.05); }
+        .card-header { display: flex; align-items: center; padding: 15px; cursor: pointer; justify-content: space-between; }
+        
+        .token-badge {
+            background: #1b5e20; color: #fff; width: 45px; height: 40px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.1rem;
+            margin-right: 15px;
+        }
+
+        .status-actions { display: flex; gap: 8px; align-items: center; }
+        .btn { border: none; padding: 8px 16px; border-radius: 8px; font-weight: 600; font-size: 0.8rem; cursor: pointer; }
+        .btn-prep { background: var(--btn-prep-bg); color: var(--btn-prep-text); }
+        .btn-prep:disabled { background: #f3e5f5; color: #999; cursor: not-allowed; border: 1px dashed #ccc; }
+        .btn-ready { background: var(--btn-ready-bg); color: var(--btn-ready-text); }
+        .btn-done { background: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7; cursor: default; }
+
+        .btn-icon { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 1.1rem; cursor: pointer; border: none; }
+        .btn-accept { background: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7; }
+        .btn-reject { background: #ffebee; color: #c62828; border: 1px solid #ef9a9a; }
+
+        .order-details { display: none; padding: 0 15px 15px 15px; border-top: 1px dashed #eee; background: #fafafa; }
+        .detail-row { display: flex; justify-content: space-between; font-size: 0.85rem; color: #555; margin-top: 8px; }
+        .total-row { display: flex; justify-content: space-between; margin-top: 12px; padding-top: 8px; border-top: 1px solid #ddd; font-weight: 700; color: #000; }
+        .pay-upi { font-size: 0.7rem; padding: 4px 8px; border-radius: 4px; background: #e3f2fd; color: #1565c0; display: inline-block; margin-top: 10px; }
+        .pay-cash { font-size: 0.7rem; padding: 4px 8px; border-radius: 4px; background: #fff3e0; color: #e65100; display: inline-block; margin-top: 10px; }
+
+    </style>
+</head>
+<body>
+
+    <aside class="right-sidebar-menu" id="menuSidebar">
+        <div class="close-menu-btn" onclick="toggleMenuSidebar()"><i class="fas fa-times"></i></div>
+        <h3 class="menu-actions-title" style="margin-top:20px;">Menu Actions</h3>
+        <div class="action-buttons">
+            <a href="7staff.html" class="action-link">Canteen Staff</a>
+            <a href="10feedback.html" class="action-link">FeedBacks</a>
+            <a href="8complains.html" class="action-link">Complains</a>
+        </div>
+    </aside>
+
+    <aside class="sidebar">
+        <div class="logo">CampusServe<br>Canteen</div>
+        <ul class="nav-links">
+            <li><a href="2dashboard.html">Dashboard</a></li>
+            <li><a href="3order_management.html" class="active">Orders</a></li>
+            <li><a href="4menu_management.html">Menu Management</a></li>
+            <li><a href="13transaction.html">Transactions</a></li>
+            <li><a href="6users.html">Users</a></li>
+            <li><a href="5analytics.html">Analytics</a></li>
+            <li><a href="11announcement.html">Announcements</a></li>
+            <li><a href="9settings.html">Settings</a></li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        <div class="top-bar">
+            <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" placeholder="Search">
+            </div>
+            <div class="user-actions">
+                <div class="notification"><i class="fa-solid fa-bell"></i></div>
+                <div class="menu-toggle-btn" onclick="toggleMenuSidebar()"><i class="fa-solid fa-bars"></i></div>
+            </div>
+        </div>
+
+        <div class="filters-container">
+            <div class="filter-pill active" onclick="filterOrders('all', this)">All</div>
+            <div class="filter-pill" onclick="filterOrders('pending', this)">Pending</div>
+            <div class="filter-pill" onclick="filterOrders('preparing', this)">In-Process</div>
+            <div class="filter-pill" onclick="filterOrders('ready', this)">Ready</div>
+            <div class="filter-pill" onclick="filterOrders('completed', this)">Completed</div>
+        </div>
+
+        <div class="history-toolbar" id="historyToolbar">
+            <div class="time-filters">
+                <span style="font-size:0.9rem; font-weight:600; margin-right:10px; color:#555;">Viewing:</span>
+                <button class="time-btn active">Today's Completed</button>
+                </div>
+            <div class="history-search">
+                <i class="fas fa-search" style="color:#aaa;"></i>
+                <input type="text" placeholder="Search Order ID" onkeyup="searchHistory(this)">
+            </div>
+        </div>
+
+        <div id="readySection">
+            <h4 class="ready-section-title">Ready Orders (Pickup Queue)</h4>
+            <div class="ready-queue-container" id="readyQueue">
+                
+                <div class="ready-token-card" data-origin="manual-1" onclick="toggleReadyCard(this)">
+                    <div class="token-left">
+                        <h3>A20</h3>
+                        <i class="fas fa-check" style="font-size:14px; margin-top:5px; color:#2e7d32;"></i>
+                    </div>
+                    <div class="token-details">
+                        <div class="items-grid">
+                            <span class="qty-span">1x</span><span class="item-span">Veg Burger</span>
+                            <span class="qty-span">1x</span><span class="item-span">Noodles</span>
+                            <span class="qty-span">1x</span><span class="item-span">Paneer Pizza</span>
+                        </div>
+                    </div>
+                    <div class="token-action" onclick="event.stopPropagation(); markAsCompleted(this)">
+                        <i class="fas fa-check-circle" style="color: #2e7d32; font-size: 24px;"></i>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="orders-grid" id="mainOrdersGrid">
+            
+            <div class="column-container" id="col-upi">
+                <div class="column-header">UPI Orders</div>
+                
+                <div class="order-card" id="upi-1" data-status="pending">
+                    <div class="card-header" onclick="toggleAccordion('detail-upi-1')">
+                        <div style="display:flex; align-items:center;">
+                            <div class="token-badge">A76</div>
+                            <div>
+                                <div class="order-id-txt" style="font-size:0.8rem; color:#888; font-weight:600;">#10231</div>
+                                <div style="font-weight:600;">Sanchi Shukla</div>
+                            </div>
+                        </div>
+                        <div class="status-actions">
+                            <button class="btn btn-prep" onclick="event.stopPropagation(); markPreparing(this)">Preparing</button>
+                            <button class="btn btn-ready" onclick="event.stopPropagation(); markAsReady('upi-1', 'A76')">Ready</button>
+                        </div>
+                    </div>
+                    <div class="order-details" id="detail-upi-1">
+                        <div class="detail-row" style="font-weight:600; margin-top:15px;"><span>Item</span><span>Qty</span></div>
+                        <div class="detail-row item-row"><span>Veg Burger</span><span>1</span></div>
+                        <div class="detail-row item-row"><span>Noodles</span><span>1</span></div>
+                        <div class="total-row"><span>Total</span><span>₹300</span></div>
+                        <span class="pay-upi">Paid via UPI</span>
+                    </div>
+                </div>
+
+                <div class="order-card" id="upi-2" data-status="preparing">
+                    <div class="card-header" onclick="toggleAccordion('detail-upi-2')">
+                        <div style="display:flex; align-items:center;">
+                            <div class="token-badge">A78</div>
+                            <div>
+                                <div class="order-id-txt" style="font-size:0.8rem; color:#888; font-weight:600;">#10232</div>
+                                <div style="font-weight:600;">Aanya Mehta</div>
+                            </div>
+                        </div>
+                        <div class="status-actions">
+                            <button class="btn btn-prep" disabled>In Kitchen</button>
+                            <button class="btn btn-ready" onclick="event.stopPropagation(); markAsReady('upi-2', 'A78')">Ready</button>
+                        </div>
+                    </div>
+                    <div class="order-details" id="detail-upi-2">
+                        <div class="detail-row" style="font-weight:600; margin-top:15px;"><span>Item</span><span>Qty</span></div>
+                        <div class="detail-row item-row"><span>Cold Coffee</span><span>2</span></div>
+                        <div class="total-row"><span>Total</span><span>₹100</span></div>
+                        <span class="pay-upi">Paid via UPI</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="column-container" id="col-cash">
+                <div class="column-header">Cash on Counter</div>
+
+                <div class="order-card" id="cash-1" data-status="pending">
+                    <div class="card-header" onclick="toggleAccordion('detail-cash-1')">
+                        <div style="display:flex; align-items:center;">
+                            <div class="token-badge">A20</div>
+                            <div>
+                                <div class="order-id-txt" style="font-size:0.8rem; color:#888; font-weight:600;">#2454</div>
+                                <div style="font-weight:600;">Sanchi Shukla</div>
+                            </div>
+                        </div>
+                        <div class="status-actions" id="actions-cash-1">
+                            <button class="btn-icon btn-accept" onclick="event.stopPropagation(); acceptOrder('actions-cash-1', 'cash-1', 'A20')"><i class="fas fa-check"></i></button>
+                            <button class="btn-icon btn-reject" onclick="event.stopPropagation(); removeOrder('cash-1')"><i class="fas fa-times"></i></button>
+                        </div>
+                    </div>
+                    <div class="order-details" id="detail-cash-1">
+                        <div class="detail-row" style="font-weight:600; margin-top:15px;"><span>Item</span><span>Qty</span></div>
+                        <div class="detail-row item-row"><span>Veg Burger</span><span>1</span></div>
+                        <div class="detail-row item-row"><span>Noodles</span><span>1</span></div>
+                        <div class="total-row"><span>Total</span><span>₹300</span></div>
+                        <span class="pay-cash">Payment: Cash Pending</span>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        function toggleMenuSidebar() {
+            document.getElementById('menuSidebar').classList.toggle('open');
+        }
+
+        function toggleReadyCard(element) {
+            const allCards = document.querySelectorAll('.ready-token-card');
+            const isActive = element.classList.contains('expanded');
+            allCards.forEach(card => card.classList.remove('expanded'));
+            if (!isActive) element.classList.add('expanded');
+        }
+
+        // --- MARK AS COMPLETED (MOVES TO HISTORY) ---
+        function markAsCompleted(btnElement) {
+            const readyCard = btnElement.closest('.ready-token-card');
+            const originalRowId = readyCard.getAttribute('data-origin');
+
+            readyCard.style.transform = "scale(0.8)";
+            readyCard.style.opacity = "0";
+            
+            setTimeout(() => {
+                readyCard.remove(); 
+
+                if(originalRowId) {
+                    const originalCard = document.getElementById(originalRowId);
+                    if(originalCard) {
+                        originalCard.setAttribute('data-status', 'completed');
+                        // Update UI for History
+                        const actionDiv = originalCard.querySelector('.status-actions');
+                        if(actionDiv) actionDiv.innerHTML = '<button class="btn btn-done">Completed</button>';
+                    }
+                }
+                
+                // Refresh view if currently filtering
+                const activeFilter = document.querySelector('.filter-pill.active');
+                if(activeFilter) filterOrders(activeFilter.innerText.toLowerCase(), activeFilter);
+
+            }, 300);
+        }
+
+        // --- FILTER LOGIC (INCLUDES HISTORY VIEW) ---
+        function filterOrders(status, btnElement) {
+            if(status === 'in-process') status = 'preparing'; 
+            status = status.toLowerCase();
+
+            document.querySelectorAll('.filter-pill').forEach(pill => pill.classList.remove('active'));
+            btnElement.classList.add('active');
+
+            const allOrders = document.querySelectorAll('.order-card');
+            const readySection = document.getElementById('readySection');
+            const historyToolbar = document.getElementById('historyToolbar');
+            
+            // Toggle Section Visibilities
+            if (status === 'completed') {
+                readySection.style.display = 'none';
+                historyToolbar.classList.add('show');
+            } else {
+                readySection.style.display = 'block';
+                historyToolbar.classList.remove('show');
+            }
+
+            allOrders.forEach(card => {
+                const cardStatus = card.getAttribute('data-status');
+
+                if (status === 'all') {
+                    // Hide Completed/Ready from 'All' to keep it clean
+                    if(cardStatus === 'pending' || cardStatus === 'preparing') {
+                        card.style.display = 'block';
+                    } else {
+                        card.style.display = 'none';
+                    }
+                } else if (status === 'ready') {
+                    card.style.display = 'none'; // Ready are in top queue
+                } else {
+                    if (cardStatus === status) {
+                        card.style.display = 'block';
+                    } else {
+                        card.style.display = 'none';
+                    }
+                }
+            });
+        }
+
+        // --- SEARCH HISTORY LOGIC (Only Order IDs) ---
+        function searchHistory(input) {
+            const val = input.value.toLowerCase();
+            // We only search orders that are visible (already filtered to 'completed')
+            const visibleCards = document.querySelectorAll('.order-card[data-status="completed"]');
+            
+            visibleCards.forEach(card => {
+                const idTxt = card.querySelector('.order-id-txt').innerText.toLowerCase();
+                if(idTxt.includes(val)) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        function toggleAccordion(id) {
+            const el = document.getElementById(id);
+            el.style.display = (el.style.display === 'block') ? 'none' : 'block';
+        }
+
+        function markPreparing(btn) {
+            btn.disabled = true;
+            btn.innerText = "In Kitchen";
+            btn.closest('.order-card').setAttribute('data-status', 'preparing');
+        }
+
+        function acceptOrder(actionContainerId, orderRowId, token) {
+            document.getElementById(actionContainerId).innerHTML = `
+                <button class="btn btn-prep" onclick="event.stopPropagation(); markPreparing(this)">Preparing</button>
+                <button class="btn btn-ready" onclick="event.stopPropagation(); markAsReady('${orderRowId}', '${token}')">Ready</button>
+            `;
+            const detailRow = document.querySelector(`#${orderRowId} .pay-cash`);
+            if(detailRow) {
+                detailRow.innerText = "Payment: Cash Received";
+                detailRow.style.background = "#e8f5e9";
+                detailRow.style.color = "#2e7d32";
+            }
+        }
+
+        function removeOrder(id) {
+            const el = document.getElementById(id);
+            el.setAttribute('data-status', 'cancelled'); 
+            el.style.display = 'none';
+        }
+
+        function markAsReady(rowId, token) {
+            const el = document.getElementById(rowId);
+            el.setAttribute('data-status', 'ready'); 
+            el.style.display = 'none'; 
+
+            // Scrape Items
+            const itemRows = el.querySelectorAll('.item-row');
+            let itemsHtml = '';
+            if (itemRows.length > 0) {
+                itemRows.forEach(row => {
+                    const spans = row.querySelectorAll('span');
+                    itemsHtml += `<span class="qty-span">${spans[1].innerText}x</span><span class="item-span">${spans[0].innerText}</span>`;
+                });
+            } else { itemsHtml = `<span class="item-span">Details...</span>`; }
+
+            // Add to Ready Queue
+            const queue = document.getElementById('readyQueue');
+            const newCard = document.createElement('div');
+            newCard.className = 'ready-token-card';
+            newCard.setAttribute('data-origin', rowId); 
+            newCard.onclick = function() { toggleReadyCard(this); };
+            
+            newCard.innerHTML = `
+                <div class="token-left"><h3>${token}</h3><i class="fas fa-check" style="font-size:14px; margin-top:5px; color:#2e7d32;"></i></div>
+                <div class="token-details"><div class="items-grid">${itemsHtml}</div></div>
+                <div class="token-action" onclick="event.stopPropagation(); markAsCompleted(this)">
+                    <i class="fas fa-check-circle" style="color: #2e7d32; font-size: 24px;"></i>
+                </div>`;
+            queue.insertBefore(newCard, queue.firstChild);
+        }
+    </script>
+</body>
+</html>

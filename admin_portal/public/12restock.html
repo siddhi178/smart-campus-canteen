@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restock Management - CampusServe</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+        /* --- THEME VARIABLES --- */
+        :root {
+            --bg-color: #f4f7f6;
+            --sidebar-bg: #e8f5e9;
+            --primary-green: #4caf50;
+            --dark-green: #1b5e20;
+            --text-dark: #333;
+            --card-radius: 12px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { display: flex; height: 100vh; background-color: var(--bg-color); overflow: hidden; }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 250px; background-color: #E7F3EB; padding: 20px;
+            display: flex; flex-direction: column; border-right: 1px solid #dcdcdc;
+        }
+        .logo { color: #007E00; font-size: 1.5rem; font-weight: bold; margin-bottom: 40px; text-align: center; }
+        .nav-links { list-style: none; }
+        .nav-links li { margin-bottom: 15px; }
+        .nav-links a { text-decoration: none; color: var(--text-dark); font-size: 1rem; font-weight: 500; display: block; padding: 10px 15px; border-radius: 16px; transition: 0.3s; }
+        
+        /* Highlight Menu Management as active since we accessed from there */
+        .nav-links a.active { background-color: #fff; color: #016301; font-size: 18px; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .nav-links a:hover { background-color: #c8e6c9; }
+
+        /* --- MAIN CONTENT --- */
+        .main-content { flex: 1; padding: 25px 35px; overflow-y: auto; display: flex; flex-direction: column; }
+
+        /* NAV HEADER */
+        .nav-header { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+        .btn-back { background: none; border: none; font-size: 1rem; color: #555; cursor: pointer; display: flex; align-items: center; gap: 5px; font-weight: 600; }
+        .btn-back:hover { color: var(--primary-green); }
+
+        /* HEADER */
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .page-title h1 { font-size: 1.8rem; color: #1b5e20; margin-bottom: 5px; }
+        .page-title p { font-size: 0.9rem; color: #666; }
+        
+        .header-actions { display: flex; gap: 15px; }
+        
+        /* BUTTONS */
+        .btn { padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer; border: none; display: flex; align-items: center; gap: 8px; transition: 0.2s; }
+        .btn-add { background-color: var(--primary-green); color: white; }
+        .btn-add:hover { background-color: var(--dark-green); }
+        
+        .btn-share { background-color: #fff; color: #1b5e20; border: 1px solid #4caf50; }
+        .btn-share:hover { background-color: #e8f5e9; }
+
+        /* --- RESTOCK TABLE --- */
+        .table-container { background: #fff; border-radius: var(--card-radius); box-shadow: 0 4px 10px rgba(0,0,0,0.03); overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; counter-reset: rowNumber; }
+        thead { background-color: #f9f9f9; border-bottom: 2px solid #eee; }
+        th { text-align: left; padding: 15px 20px; color: #555; font-size: 0.9rem; font-weight: 600; }
+        td { padding: 15px 20px; border-bottom: 1px solid #f0f0f0; color: #333; font-size: 0.95rem; vertical-align: middle; }
+        
+        /* Auto Numbering */
+        .col-sr::before { counter-increment: rowNumber; content: counter(rowNumber); font-weight: bold; color: #888; }
+
+        /* Brand Note Style */
+        .brand-note { font-size: 0.85rem; color: #666; font-style: italic; background: #f4f7f6; padding: 2px 6px; border-radius: 4px; }
+
+        /* BADGES */
+        .badge { padding: 5px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: bold; }
+        .badge-urgent { background: #ffebee; color: #c62828; }
+        .badge-low { background: #fff3e0; color: #ef6c00; }
+        .badge-ok { background: #e8f5e9; color: #2e7d32; }
+
+        /* ICONS */
+        .action-cell { display: flex; gap: 10px; }
+        .btn-icon { width: 32px; height: 32px; border-radius: 50%; border: none; background: transparent; cursor: pointer; color: #888; transition: 0.2s; display: flex; align-items: center; justify-content: center; }
+        .btn-icon.delete:hover { background-color: #ffebee; color: #c62828; }
+        .btn-icon.edit:hover { background-color: #e3f2fd; color: #1976d2; }
+
+        /* --- ADD ITEM SIDE PANEL (RIGHT) --- */
+        .side-panel {
+            position: fixed; top: 0; right: -400px; width: 350px; height: 100vh;
+            background: #fff; box-shadow: -5px 0 15px rgba(0,0,0,0.1);
+            transition: right 0.3s ease; z-index: 1000; display: flex; flex-direction: column;
+        }
+        .side-panel.open { right: 0; }
+
+        .panel-header { padding: 20px; background: var(--dark-green); color: white; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 1.1rem; }
+        .panel-close { cursor: pointer; font-size: 1.2rem; }
+        
+        .panel-body { padding: 20px; flex: 1; overflow-y: auto; }
+        .form-group { margin-bottom: 20px; }
+        .form-label { display: block; font-size: 0.9rem; color: #555; margin-bottom: 8px; font-weight: 600; }
+        .form-input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; outline: none; background: #f9f9f9; }
+        .form-input:focus { border-color: var(--primary-green); background: #fff; }
+
+        .panel-footer { padding: 20px; border-top: 1px solid #eee; }
+        .btn-save-panel { width: 100%; background: var(--primary-green); color: white; padding: 12px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 1rem; }
+        .btn-save-panel:hover { background: var(--dark-green); }
+
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="logo">CampusServe<br>Canteen</div>
+        <ul class="nav-links">
+            <li><a href="2dashboard.html">Dashboard</a></li>
+            <li><a href="3order_management.html">Orders</a></li>
+            <li><a href="4menu_management.html" class="active">Menu Management</a></li>
+            <li><a href="13transaction.html">Transactions</a></li>
+            <li><a href="6users.html">Users</a></li>
+            <li><a href="5analytics.html">Analytics</a></li>
+            <li><a href="11announcement.html">Announcements</a></li>
+            <li><a href="9settings.html">Settings</a></li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        <div class="nav-header">
+            <button class="btn-back" onclick="window.location.href='4menu_management.html'">
+                <i class="fas fa-arrow-left"></i> Back to Menu
+            </button>
+        </div>
+
+        <header>
+            <div class="page-title">
+                <h1>Restock Items</h1>
+                <p>Manage inventory list for kitchen.</p>
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-share" onclick="generatePDF()">
+                    <i class="fas fa-file-pdf"></i> Download PDF
+                </button>
+                <button class="btn btn-add" onclick="openAddPanel()">
+                    <i class="fas fa-plus"></i> Add Item
+                </button>
+            </div>
+        </header>
+
+        <div class="table-container">
+            <table id="stockTable">
+                <thead>
+                    <tr>
+                        <th style="width:50px;">#</th>
+                        <th>Item Name</th>
+                        <th>Preferred Brand / Note</th>
+                        <th>Category</th>
+                        <th>Required Qty</th>
+                        <th>Urgency</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="stockTableBody">
+                    <tr>
+                        <td class="col-sr"></td>
+                        <td>Burger Buns</td>
+                        <td><span class="brand-note">Britannia / Harvest</span></td>
+                        <td>Raw Material</td>
+                        <td>20 Packs</td>
+                        <td><span class="badge badge-urgent">Urgent</span></td>
+                        <td class="action-cell">
+                            <button class="btn-icon edit" onclick="editRow(this)"><i class="fas fa-pen"></i></button>
+                            <button class="btn-icon delete" onclick="deleteRow(this)"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="col-sr"></td>
+                        <td>Cheese Slices</td>
+                        <td><span class="brand-note">Amul</span></td>
+                        <td>Dairy</td>
+                        <td>50 Slices</td>
+                        <td><span class="badge badge-low">Low</span></td>
+                        <td class="action-cell">
+                            <button class="btn-icon edit" onclick="editRow(this)"><i class="fas fa-pen"></i></button>
+                            <button class="btn-icon delete" onclick="deleteRow(this)"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <aside class="side-panel" id="addPanel">
+        <div class="panel-header">
+            <span id="panelTitle">Add Stock Item</span>
+            <i class="fas fa-times panel-close" onclick="closeAddPanel()"></i>
+        </div>
+        <div class="panel-body">
+            <div class="form-group">
+                <label class="form-label">Item Name</label>
+                <input type="text" class="form-input" id="inpItem" placeholder="e.g. Tomato Ketchup">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Preferred Brand / Note</label>
+                <input type="text" class="form-input" id="inpBrand" placeholder="e.g. Maggi / Kissan Only">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Category</label>
+                <select class="form-input" id="inpCat">
+                    <option>Raw Material</option>
+                    <option>Dairy</option>
+                    <option>Beverages</option>
+                    <option>Condiments</option>
+                    <option>Packaging</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Quantity Needed</label>
+                <input type="text" class="form-input" id="inpQty" placeholder="e.g. 5 kg">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Urgency</label>
+                <select class="form-input" id="inpUrgency">
+                    <option value="Urgent">Urgent (Empty)</option>
+                    <option value="Low">Low Stock</option>
+                    <option value="Normal">Routine Restock</option>
+                </select>
+            </div>
+        </div>
+        <div class="panel-footer">
+            <button class="btn-save-panel" onclick="saveItem()">Save Item</button>
+        </div>
+    </aside>
+
+    <script>
+        let currentEditRow = null;
+
+        // --- 1. SIDE PANEL LOGIC ---
+        function openAddPanel(mode = 'add') {
+            const panel = document.getElementById('addPanel');
+            const title = document.getElementById('panelTitle');
+            
+            if (mode === 'add') {
+                title.innerText = "Add Stock Item";
+                clearForm();
+                currentEditRow = null;
+            } else {
+                title.innerText = "Edit Stock Item";
+            }
+            panel.classList.add('open');
+        }
+
+        function closeAddPanel() {
+            document.getElementById('addPanel').classList.remove('open');
+        }
+
+        function clearForm() {
+            document.getElementById('inpItem').value = "";
+            document.getElementById('inpBrand').value = "";
+            document.getElementById('inpQty').value = "";
+            document.getElementById('inpCat').value = "Raw Material";
+            document.getElementById('inpUrgency').value = "Normal";
+        }
+
+        // --- 2. SAVE ITEM (ADD / EDIT) ---
+        function saveItem() {
+            const item = document.getElementById('inpItem').value;
+            const brand = document.getElementById('inpBrand').value || "-";
+            const cat = document.getElementById('inpCat').value;
+            const qty = document.getElementById('inpQty').value;
+            const urgency = document.getElementById('inpUrgency').value;
+
+            if(!item || !qty) { alert("Please fill Item Name and Quantity"); return; }
+
+            let badgeClass = 'badge-ok';
+            if(urgency === 'Urgent') badgeClass = 'badge-urgent';
+            else if(urgency === 'Low') badgeClass = 'badge-low';
+
+            const badgeHTML = `<span class="badge ${badgeClass}">${urgency}</span>`;
+            const brandHTML = `<span class="brand-note">${brand}</span>`;
+            const actionsHTML = `
+                <button class="btn-icon edit" onclick="editRow(this)"><i class="fas fa-pen"></i></button>
+                <button class="btn-icon delete" onclick="deleteRow(this)"><i class="fas fa-trash"></i></button>
+            `;
+
+            if (currentEditRow) {
+                // Update
+                const cells = currentEditRow.querySelectorAll('td');
+                cells[1].innerText = item;
+                cells[2].innerHTML = brandHTML;
+                cells[3].innerText = cat;
+                cells[4].innerText = qty;
+                cells[5].innerHTML = badgeHTML;
+            } else {
+                // Add New
+                const tbody = document.getElementById('stockTableBody');
+                const newRow = document.createElement('tr');
+                newRow.innerHTML = `
+                    <td class="col-sr"></td>
+                    <td>${item}</td>
+                    <td>${brandHTML}</td>
+                    <td>${cat}</td>
+                    <td>${qty}</td>
+                    <td>${badgeHTML}</td>
+                    <td class="action-cell">${actionsHTML}</td>
+                `;
+                tbody.appendChild(newRow);
+            }
+            closeAddPanel();
+        }
+
+        function editRow(btn) {
+            const row = btn.closest('tr');
+            currentEditRow = row;
+            const cells = row.querySelectorAll('td');
+            
+            document.getElementById('inpItem').value = cells[1].innerText;
+            document.getElementById('inpBrand').value = cells[2].innerText;
+            document.getElementById('inpCat').value = cells[3].innerText;
+            document.getElementById('inpQty').value = cells[4].innerText;
+            document.getElementById('inpUrgency').value = cells[5].innerText;
+            
+            openAddPanel('edit');
+        }
+
+        function deleteRow(btn) {
+            if(confirm("Remove this item?")) btn.closest('tr').remove();
+        }
+
+        // --- 3. PDF GENERATION (WITH BRAND & TIMESTAMP) ---
+        function generatePDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            const now = new Date();
+            // Filename format: Restock_List_2025-12-21_14-30.pdf
+            const filenameDate = `${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}_${now.getHours()}-${now.getMinutes()}`;
+            const displayDate = now.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+
+            // Green Header Bar
+            doc.setFillColor(76, 175, 80); // #4caf50
+            doc.rect(0, 0, 210, 40, 'F');
+
+            // Header Text
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(24);
+            doc.setFont("helvetica", "bold");
+            doc.text("CampusServe", 14, 20);
+            
+            doc.setFontSize(14);
+            doc.setFont("helvetica", "normal");
+            doc.text("Canteen Restock List", 14, 30);
+
+            // Date (Right Side)
+            doc.setFontSize(10);
+            doc.text(displayDate, 150, 25);
+
+            // Table Data Extraction
+            const rows = [];
+            document.querySelectorAll("#stockTableBody tr").forEach((row, index) => {
+                const cells = row.querySelectorAll("td");
+                rows.push([
+                    index + 1, // #
+                    cells[1].innerText, // Item
+                    cells[2].innerText, // Brand/Note
+                    cells[3].innerText, // Category
+                    cells[4].innerText, // Qty
+                    cells[5].innerText  // Urgency
+                ]);
+            });
+
+            // Table Generation
+            doc.autoTable({
+                head: [['#', 'Item Name', 'Brand / Note', 'Category', 'Qty', 'Urgency']],
+                body: rows,
+                startY: 50,
+                theme: 'striped',
+                headStyles: { fillColor: [27, 94, 32], textColor: 255, fontStyle: 'bold' },
+                alternateRowStyles: { fillColor: [244, 247, 246] },
+                styles: { fontSize: 10, cellPadding: 6, textColor: [50, 50, 50] },
+                columnStyles: {
+                    0: { fontStyle: 'bold', halign: 'center', cellWidth: 10 },
+                    5: { textColor: [200, 0, 0], fontStyle: 'bold' }
+                }
+            });
+
+            // Simple Footer
+            const finalY = doc.lastAutoTable.finalY + 15;
+            doc.setTextColor(100);
+            doc.setFontSize(10);
+            doc.text(`Total Items: ${rows.length}`, 14, finalY);
+
+            // Save File
+            doc.save(`Restock_List_${filenameDate}.pdf`);
+        }
+    </script>
+</body>
+</html>

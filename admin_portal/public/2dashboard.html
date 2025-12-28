@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampusServe Canteen Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* --- GLOBAL VARIABLES --- */
+        :root {
+            --bg-color: #f4f7f6;
+            --sidebar-bg: #e8f5e9;
+            --primary-green: #4caf50;
+            --text-dark: #333;
+            --card-radius: 12px;
+        }
+
+        /* --- GLOBAL RESET & NO BLINKING FIX --- */
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+            font-family: 'Segoe UI', sans-serif; 
+
+            /* PREVENT BLINKING / SELECTION */
+            -webkit-user-select: none; /* Safari */
+            -moz-user-select: none;    /* Firefox */
+            -ms-user-select: none;     /* IE/Edge */
+            user-select: none;         /* Standard */
+            -webkit-tap-highlight-color: transparent; /* Mobile tap color */
+        }
+
+        /* Re-enable typing for inputs only */
+        input, textarea {
+            -webkit-user-select: text !important;
+            -moz-user-select: text !important;
+            -ms-user-select: text !important;
+            user-select: text !important;
+            cursor: text;
+        }
+
+        /* Remove focus outlines */
+        *:focus {
+            outline: none !important;
+        }
+
+        body { display: flex; height: 100vh; background-color: var(--bg-color); overflow: hidden; }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 250px; background-color: #E7F3EB; padding: 20px;
+            display: flex; flex-direction: column; border-right: 1px solid #dcdcdc;
+        }
+        .logo { color: #007E00; font-size: 1.5rem; font-weight: bold; margin-bottom: 40px; text-align: center; cursor: default; }
+        .nav-links { list-style: none; }
+        .nav-links li { margin-bottom: 15px; }
+        .nav-links a { text-decoration: none; color: var(--text-dark); font-size: 1rem; font-weight: 500; display: block; padding: 10px 15px; border-radius: 16px; transition: 0.3s; cursor: pointer; }
+        .nav-links a.active { background-color: #fff; color: #016301; font-size: 18px; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .nav-links a:hover { background-color: #c8e6c9; }
+
+        /* --- MAIN CONTENT --- */
+        .main-content { flex: 1; padding: 20px 30px; overflow-y: auto; }
+
+        /* Top Bar */
+        .top-bar { display: flex; justify-content: flex-end; align-items: center; margin-bottom: 20px; }
+        .user-actions { display: flex; align-items: center; gap: 20px; }
+        .notification { position: relative; background: #E8F5E9; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+        .notification i { color: #fdd835; font-size: 18px; -webkit-text-stroke: 1px #333; }
+        .menu-trigger { cursor: pointer; font-size: 20px; color: #1B5E20; background: #E8F5E9; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid #C8E6C9; transition: 0.3s; }
+        .menu-trigger:hover { background: #C8E6C9; }
+
+        /* --- RIGHT SIDEBAR --- */
+        .right-sidebar { position: fixed; top: 0; right: -320px; width: 300px; height: 100%; background-color: #E6F0EB; box-shadow: -5px 0 15px rgba(0,0,0,0.1); transition: right 0.4s ease-in-out; padding: 30px 20px; z-index: 1000; display: flex; flex-direction: column; overflow-y: auto; }
+        .right-sidebar.open { right: 0; }
+        .sidebar-toggle-btn { width: 40px; height: 40px; border: 2px solid #1B5E20; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #1B5E20; font-size: 20px; cursor: pointer; margin-bottom: 20px; background: transparent; }
+        .menu-actions-title { color: #004d26; font-size: 20px; font-weight: 600; margin-bottom: 20px; cursor: default; }
+        .action-buttons { display: flex; flex-direction: column; gap: 15px; }
+        .action-btn { background-color: #fff; color: #004d26; border: none; padding: 15px; border-radius: 30px; font-size: 14px; font-weight: 500; text-align: left; padding-left: 25px; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.05); transition: transform 0.2s, box-shadow 0.2s; text-decoration: none; display: block; }
+        .action-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.1); color: #1B5E20; }
+
+        /* --- DASHBOARD GRID --- */
+        .dashboard-grid { display: grid; grid-template-columns: 3fr 1fr; gap: 20px; }
+        .center-column { display: flex; flex-direction: column; gap: 20px; }
+
+        /* Stats Cards */
+        .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+        .stat-card { padding: 20px; border-radius: var(--card-radius); text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); cursor: default; }
+        .stat-card h3 { font-size: 0.9rem; margin-bottom: 10px; opacity: 0.8; }
+        .stat-card h2 { font-size: 1.8rem; font-weight: bold; }
+        .card-purple { background-color: #e1bee7; color: #4a148c; }
+        .card-blue { background-color: #bbdefb; color: #0d47a1; }
+        .card-orange { background-color: #ffccbc; color: #bf360c; }
+        .card-yellow { background-color: #fff9c4; color: #f57f17; }
+
+        /* Charts */
+        .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .chart-container { background: #fff; padding: 20px; border-radius: var(--card-radius); box-shadow: 0 2px 5px rgba(0,0,0,0.05); cursor: default; }
+
+        /* Bottom Row */
+        .bottom-row { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+        .table-card { background: #fff; padding: 20px; border-radius: var(--card-radius); box-shadow: 0 2px 5px rgba(0,0,0,0.05); cursor: default; }
+
+        /* --- OUT OF STOCK CARD (UPDATED) --- */
+        .out-stock-card {
+            background: #fff; padding: 0; border-radius: var(--card-radius);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05); overflow: hidden;
+            display: flex; flex-direction: column; height: 100%;
+            cursor: pointer; transition: transform 0.2s;
+            border: 1px solid #ffebee;
+        }
+        .out-stock-card:hover { transform: scale(1.02); border-color: #ef5350; }
+        
+        .stock-header { background: #ffebee; padding: 15px; display: flex; justify-content: space-between; align-items: center; color: #c62828; font-weight: bold; }
+        .stock-list { padding: 15px; flex: 1; overflow-y: auto; max-height: 200px; }
+        .stock-item { 
+            display: flex; align-items: center; gap: 10px; margin-bottom: 12px; 
+            font-weight: 500; color: #333; border-bottom: 1px dashed #eee; padding-bottom: 8px;
+        }
+        .stock-item i { color: #d32f2f; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; color: #888; padding-bottom: 10px; font-size: 0.85rem; }
+        td { padding: 10px 0; border-bottom: 1px solid #f0f0f0; font-size: 0.9rem; }
+        .food-item { display: flex; align-items: center; gap: 10px; }
+        .food-icon { width: 30px; height: 30px; background: #eee; border-radius: 5px; display: flex; justify-content: center; align-items: center; }
+
+        /* Right Column */
+        .right-column {
+            background: #f1f8e9; border-radius: var(--card-radius); padding: 20px; height: fit-content;
+            cursor: pointer; transition: background 0.2s;
+        }
+        .right-column:hover { background: #e0e8dc; }
+        .order-card { background: #fff; padding: 15px; border-radius: 10px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); cursor: default; }
+        .ready-btn { background-color: #1b5e20; color: #fff; border: none; padding: 5px 15px; border-radius: 15px; cursor: pointer; font-size: 0.8rem; }
+
+    </style>
+</head>
+<body>
+
+    <aside class="right-sidebar" id="rightSidebar">
+            <button class="sidebar-toggle-btn" onclick="toggleRightSidebar()">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <div id="menu-view">
+                <h3 class="menu-actions-title">Menu Actions</h3>
+                <div class="action-buttons">
+                    <a href="7staff.html" class="action-btn">Canteen Staff</a>
+                    <a href="10feedback.html" class="action-btn">FeedBacks</a>
+                    <a href="8complains.html" class="action-btn">Complains</a>
+                </div>
+            </div>
+    </aside>
+
+    <aside class="sidebar">
+        <div class="logo">CampusServe<br>Canteen</div>
+        <ul class="nav-links">
+            <li><a href="2dashboard.html" class="active">Dashboard</a></li>
+            <li><a href="3order_management.html">Orders</a></li>
+            <li><a href="4menu_management.html">Menu Management</a></li>
+            <li><a href="13transaction.html">Transactions</a></li>
+            <li><a href="6users.html">Users</a></li>
+            <li><a href="5analytics.html">Analytics</a></li>
+            <li><a href="11announcement.html">Announcements</a></li>
+            <li><a href="9settings.html">Settings</a></li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        <header class="top-bar">
+                <div class="user-actions">
+                    <div class="notification" onclick="window.location.href='14notifications.html'">
+                        <i class="fa-solid fa-bell"></i>
+                    </div>
+                    <div class="menu-trigger" onclick="toggleRightSidebar()">
+                        <i class="fa-solid fa-bars"></i>
+                    </div>
+                </div>
+        </header>
+
+        <div class="dashboard-grid">
+            <div class="center-column">
+                <div class="stats-row">
+                    <div class="stat-card card-purple"><h3>Total Today's Orders</h3><h2>29</h2></div>
+                    <div class="stat-card card-blue"><h3>Pending Orders</h3><h2>10</h2></div>
+                    <div class="stat-card card-orange"><h3>Completed Orders</h3><h2>65</h2></div>
+                    <div class="stat-card card-yellow"><h3>Today's Revenue</h3><h2>4320</h2></div>
+                </div>
+
+                <div class="charts-row">
+                    <div class="chart-container"><h4>Daily Orders</h4><canvas id="ordersChart"></canvas></div>
+                    <div class="chart-container"><h4>Daily Revenue</h4><canvas id="revenueChart"></canvas></div>
+                </div>
+
+                <div class="bottom-row">
+                    <div class="table-card">
+                        <h4 style="color:#2e7d32; margin-bottom:15px;">Top Selling Items Today</h4>
+                        <table>
+                            <thead><tr><th>Item Name</th><th>Category</th><th>Orders Sold</th><th>Revenue</th></tr></thead>
+                            <tbody>
+                                <tr><td><div class="food-item"><span class="food-icon">🍔</span> Veggie Burger</div></td><td>Main</td><td>130</td><td>$650</td></tr>
+                                <tr><td><div class="food-item"><span class="food-icon">🍕</span> Margherita Pizza</div></td><td>Main</td><td>110</td><td>$550</td></tr>
+                                <tr><td><div class="food-item"><span class="food-icon">🍟</span> Sweet Potato Fries</div></td><td>Side</td><td>90</td><td>$270</td></tr>
+                                <tr><td><div class="food-item"><span class="food-icon">🌯</span> Falafel Wrap</div></td><td>Side</td><td>80</td><td>$400</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="out-stock-card" onclick="window.location.href='12restock.html'" title="Manage Stock">
+                        <div class="stock-header">
+                            <span><i class="fas fa-exclamation-triangle"></i> Out of Stock</span>
+                            <i class="fas fa-arrow-right"></i>
+                        </div>
+                        <div class="stock-list">
+                            <div class="stock-item"><i class="fas fa-times-circle"></i> Burger Buns</div>
+                            <div class="stock-item"><i class="fas fa-times-circle"></i> Cheese Slices</div>
+                            <div class="stock-item"><i class="fas fa-times-circle"></i> Samosa</div>
+                            <div class="stock-item"><i class="fas fa-times-circle"></i> Coca Cola</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="right-column" onclick="window.location.href='15history.html'" title="View Order History">
+                <h4 style="color:#2e7d32; margin-bottom:15px; display:flex; justify-content:space-between;">
+                    Recent Orders <i class="fas fa-history"></i>
+                </h4>
+                
+                <div class="order-card"><div class="order-info"><h5>Order ID: #1223</h5><p>Token No: 45</p></div><button class="ready-btn">Ready</button></div>
+                <div class="order-card"><div class="order-info"><h5>Order ID: #2346</h5><p>Token No: 34</p></div><button class="ready-btn">Ready</button></div>
+                <div class="order-card"><div class="order-info"><h5>Order ID: #6755</h5><p>Token No: 21</p></div><button class="ready-btn">Ready</button></div>
+                <div class="order-card"><div class="order-info"><h5>Order ID: #123</h5><p>Token No: 67</p></div><button class="ready-btn">Ready</button></div>
+                <div class="order-card"><div class="order-info"><h5>Order ID: #645</h5><p>Token No: 94</p></div><button class="ready-btn">Ready</button></div>
+                <div class="order-card"><div class="order-info"><h5>Order ID: #942</h5><p>Token No: 09</p></div><button class="ready-btn">Ready</button></div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function toggleRightSidebar() {
+            document.getElementById('rightSidebar').classList.toggle('open');
+        }
+
+        // --- Chart Logic ---
+        new Chart(document.getElementById('ordersChart'), {
+            type: 'bar',
+            data: {
+                labels: ['8AM', '9AM', '10AM', '11PM', '12PM', '2PM', '3PM', '4PM'],
+                datasets: [{ label: 'Orders', data: [25, 40, 55, 45, 60, 70, 80, 20], backgroundColor: '#a5d6a7', borderRadius: 5 }]
+            },
+            options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { display: false } }, x: { grid: { display: false } } } }
+        });
+
+        new Chart(document.getElementById('revenueChart'), {
+            type: 'line',
+            data: {
+                labels: ['8AM', '10AM', '12PM', '2PM', '4PM', '6PM'],
+                datasets: [{ label: 'Revenue', data: [100, 200, 210, 180, 250, 400], borderColor: '#66bb6a', backgroundColor: 'rgba(102, 187, 106, 0.2)', fill: true, tension: 0.4 }]
+            },
+            options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { borderDash: [5, 5] } }, x: { grid: { display: false } } } }
+        });
+    </script>
+</body>
+</html>

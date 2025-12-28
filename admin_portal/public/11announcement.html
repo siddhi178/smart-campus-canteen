@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Announcements - CampusServe</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- CSS VARIABLES --- */
+        :root {
+            --bg-body: #F4F6F8;
+            --primary-green: #2E7D32;
+            --accent-green: #4CAF50;
+            --light-green: #E8F5E9;
+            --text-dark: #1F2937;
+            --text-light: #6B7280;
+            --white: #FFFFFF;
+            
+            /* Status Colors */
+            --status-published-bg: #D1FAE5; --status-published-text: #065F46;
+            --status-scheduled-bg: #DBEAFE; --status-scheduled-text: #1E40AF;
+            --status-draft-bg: #FEF3C7; --status-draft-text: #92400E;
+        }
+
+        /* --- GLOBAL RESET --- */
+        * { 
+            margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif;
+            -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+        }
+        input, textarea, .editor-content { -webkit-user-select: text !important; user-select: text !important; cursor: text; }
+        *:focus { outline: none !important; }
+        
+        body { display: flex; height: 100vh; background-color: var(--bg-body); overflow: hidden; }
+
+        /* --- SIDEBAR --- */
+        .sidebar { width: 260px; background-color: #E7F3EB; padding: 25px 20px; display: flex; flex-direction: column; border-right: 1px solid #dcdcdc; }
+        .logo { color: #007E00; font-size: 1.6rem; font-weight: 800; margin-bottom: 40px; text-align: center; cursor: default; }
+        .nav-links { list-style: none; }
+        .nav-links li { margin-bottom: 10px; }
+        .nav-links a { text-decoration: none; color: #333; font-size: 0.95rem; font-weight: 500; display: flex; align-items: center; gap: 12px; padding: 12px 15px; border-radius: 12px; transition: 0.2s; cursor: pointer; }
+        .nav-links a:hover { background-color: #c8e6c9; color: var(--primary-green); }
+        .nav-links a.active { background-color: #fff; color: #016301; font-weight: 600; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+
+        /* --- MAIN CONTENT --- */
+        .main-content { flex: 1; padding: 20px 40px; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* HEADER */
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-shrink: 0; }
+        .page-title { font-size: 1.8rem; font-weight: 700; color: var(--text-dark); cursor: default; }
+        .header-right { display: flex; align-items: center; gap: 20px; }
+        .notification { position: relative; background: #E8F5E9; width: 45px; height: 45px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; }
+        .notification:hover { transform: translateY(-2px); }
+        .notification i { color: #fdd835; font-size: 1.3rem; -webkit-text-stroke: 1px #333; }
+        .menu-toggle-btn { width: 40px; height: 40px; border-radius: 8px; border: 2px solid #4caf50; color: #4caf50; display: flex; align-items: center; justify-content: center; cursor: pointer; background: #fff; }
+
+        /* --- LAYOUT GRID --- */
+        .announcement-container { 
+            display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 30px; 
+            height: 100%; overflow: hidden; padding-bottom: 10px; 
+        }
+        
+        .card { 
+            background-color: var(--white); border-radius: 20px; padding: 30px; 
+            display: flex; flex-direction: column; 
+            box-shadow: 0 10px 30px -10px rgba(0,0,0,0.05); border: 1px solid #F3F4F6;
+            height: 100%; overflow: hidden;
+        }
+        .section-label { font-weight: 600; font-size: 0.95rem; margin-bottom: 8px; color: var(--text-dark); display: block; cursor: default; }
+
+        /* --- LEFT SIDE: CREATOR --- */
+        .creator-scroll { overflow-y: auto; padding-right: 10px; flex: 1; display: flex; flex-direction: column; gap: 20px; }
+        .creator-scroll::-webkit-scrollbar { width: 5px; }
+        .creator-scroll::-webkit-scrollbar-thumb { background-color: #E5E7EB; border-radius: 10px; }
+
+        .filled-input { 
+            width: 100%; background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 12px; 
+            padding: 14px 16px; font-size: 0.95rem; color: var(--text-dark); outline: none; transition: 0.2s;
+        }
+        .filled-input:focus { border-color: var(--accent-green); background: var(--white); box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.1); }
+
+        /* Editor */
+        .editor-container { border: 1px solid #E5E7EB; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; transition: 0.2s; }
+        .editor-container:focus-within { border-color: var(--accent-green); box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.1); }
+        .editor-toolbar { padding: 10px 15px; border-bottom: 1px solid #F3F4F6; display: flex; gap: 15px; background: #F9FAFB; cursor: default; }
+        .toolbar-btn { background: none; border: none; cursor: pointer; font-size: 15px; color: var(--text-light); transition: 0.2s; }
+        .toolbar-btn:hover { color: var(--primary-green); }
+        .editor-content { min-height: 100px; padding: 15px; font-size: 0.95rem; outline: none; overflow-y: auto; color: var(--text-dark); line-height: 1.6; background: var(--white); }
+
+        /* Emoji */
+        .emoji-popup { display: none; position: absolute; background: white; border: 1px solid #E5E7EB; padding: 10px; border-radius: 12px; width: 240px; flex-wrap: wrap; gap: 5px; z-index: 100; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .emoji-popup.show { display: flex; }
+        .emoji-item { cursor: pointer; font-size: 1.4rem; padding: 6px; border-radius: 8px; transition: 0.2s; }
+        .emoji-item:hover { background: #F3F4F6; transform: scale(1.1); }
+
+        /* Image Selection */
+        .image-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .upload-btn, .ai-btn { 
+            padding: 15px; border-radius: 16px; text-align: center; cursor: pointer; 
+            font-size: 0.85rem; font-weight: 600; display: flex; flex-direction: column; 
+            align-items: center; justify-content: center; gap: 8px; transition: 0.3s;
+            border: 2px dashed transparent;
+        }
+        .upload-btn { background: #F3F4F6; color: var(--text-dark); border-color: #E5E7EB; }
+        .upload-btn:hover { border-color: var(--primary-green); background: #f0fdf4; color: var(--primary-green); }
+        
+        .ai-btn { background: linear-gradient(135deg, #e0f2f1 0%, #b2dfdb 100%); color: #00695c; }
+        .ai-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0, 150, 136, 0.2); }
+
+        /* Big Preview in Creator */
+        .big-preview { 
+            width: 100%; height: 180px; background: #F9FAFB; border: 2px dashed #E5E7EB; border-radius: 16px; 
+            margin-top: 10px; display: none; overflow: hidden; position: relative; 
+            align-items: center; justify-content: center;
+        }
+        .big-preview img { width: 100%; height: 100%; object-fit: cover; }
+        .remove-img { 
+            position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.6); color: white; 
+            width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; 
+            justify-content: center; cursor: pointer; backdrop-filter: blur(4px); transition: 0.2s;
+        }
+        .remove-img:hover { background: #d32f2f; }
+
+        /* Bottom Buttons */
+        .btn-row { display: flex; gap: 15px; margin-top: 20px; padding-top: 20px; border-top: 1px solid #F3F4F6; }
+        .action-btn { 
+            flex: 1; padding: 14px; border: none; border-radius: 12px; font-weight: 600; 
+            font-size: 0.95rem; cursor: pointer; transition: 0.3s; display: flex; 
+            align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-draft { background-color: #FFF7ED; color: #C2410C; border: 1px solid #FFEDD5; }
+        .btn-draft:hover { background-color: #FFEDD5; }
+        .btn-publish { background: linear-gradient(135deg, #2E7D32 0%, #4CAF50 100%); color: white; box-shadow: 0 4px 12px rgba(46, 125, 50, 0.3); }
+        .btn-publish:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(46, 125, 50, 0.4); }
+
+        /* --- RIGHT SIDE --- */
+        .right-column { display: flex; flex-direction: column; gap: 20px; height: 100%; overflow: hidden; }
+        
+        /* Visual Card (Live Preview) */
+        .visual-card {
+            background: white; border-radius: 20px; overflow: hidden; border: 1px solid #E5E7EB;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1); position: relative;
+            flex-shrink: 0;
+        }
+        .vc-image-area { 
+            height: 300px; /* TALL IMAGE for full visibility */
+            width: 100%; background-color: #F3F4F6; 
+            display: flex; align-items: center; justify-content: center; overflow: hidden;
+        }
+        .vc-image-area img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s; }
+        .visual-card:hover .vc-image-area img { transform: scale(1.02); }
+        
+        .vc-content { padding: 20px; }
+        .vc-date { font-size: 0.75rem; color: #9CA3AF; margin-bottom: 5px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; cursor: default; }
+        .vc-title { font-size: 1.3rem; font-weight: 700; color: var(--text-dark); margin-bottom: 8px; line-height: 1.3; cursor: default; }
+        .vc-desc { font-size: 0.9rem; color: var(--text-light); line-height: 1.6; cursor: default; }
+        
+        /* History List */
+        .history-list-box { flex: 1; overflow-y: auto; background: var(--white); border-radius: 20px; padding: 0; border: 1px solid #E5E7EB; }
+        
+        .history-item { 
+            display: flex; align-items: center; padding: 12px 20px; border-bottom: 1px solid #F3F4F6; 
+            cursor: pointer; transition: 0.2s; 
+        }
+        .history-item:hover { background-color: #F9FAFB; }
+        
+        /* UPDATED THUMBNAIL STYLE */
+        .h-thumb { 
+            width: 80px; /* Wider rectangle */
+            height: 45px; 
+            border-radius: 6px; 
+            object-fit: cover; /* Fits image perfectly */
+            background: #eee; margin-right: 15px; 
+            border: 1px solid #e0e0e0;
+        }
+        
+        .h-info { flex: 1; min-width: 0; }
+        .h-title { font-size: 0.9rem; font-weight: 600; color: var(--text-dark); margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .h-meta { font-size: 0.75rem; color: #9CA3AF; display: flex; align-items: center; gap: 8px; }
+        
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+        .dot-published { background-color: #10B981; }
+        .dot-scheduled { background-color: #3B82F6; }
+        .dot-draft { background-color: #F59E0B; }
+
+        .h-actions { display: flex; gap: 10px; opacity: 0.6; transition: 0.2s; }
+        .history-item:hover .h-actions { opacity: 1; }
+        .h-icon { font-size: 0.9rem; color: #6B7280; padding: 6px; border-radius: 6px; transition: 0.2s; }
+        .h-icon:hover { background: #E5E7EB; color: var(--text-dark); }
+        .h-icon.delete:hover { background: #FEE2E2; color: #EF4444; }
+
+        /* Toast */
+        .toast { visibility: hidden; min-width: 250px; background-color: #1F2937; color: #fff; text-align: center; border-radius: 12px; padding: 16px; position: fixed; z-index: 4000; left: 50%; bottom: 30px; transform: translateX(-50%); opacity: 0; transition: 0.4s; font-weight: 500; box-shadow: 0 10px 25px rgba(0,0,0,0.1); display: flex; align-items: center; justify-content: center; gap: 10px; cursor: default; }
+        .toast.show { visibility: visible; opacity: 1; bottom: 50px; }
+        
+        /* Modal */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 5000; align-items: center; justify-content: center; }
+        .modal-box { background: white; padding: 30px; border-radius: 12px; text-align: center; width: 350px; }
+        .modal-btns { margin-top: 20px; display: flex; gap: 10px; justify-content: center; }
+        .btn-modal { padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; font-weight: bold; }
+        .btn-blue { background: #3B82F6; color: white; }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="logo">CampusServe<br>Canteen</div>
+        <ul class="nav-links">
+            <li><a href="2dashboard.html">Dashboard</a></li>
+            <li><a href="3order_management.html">Orders</a></li>
+            <li><a href="4menu_management.html">Menu Management</a></li>
+            <li><a href="13transaction.html">Transactions</a></li>
+            <li><a href="6users.html">Users</a></li>
+            <li><a href="5analytics.html">Analytics</a></li>
+            <li><a href="#" class="active">Announcements</a></li>
+            <li><a href="9settings.html">Settings</a></li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        <header>
+            <div class="page-title">Announcements</div>
+            <div class="header-right">
+                <div class="notification"><i class="fa-solid fa-bell"></i></div>
+            </div>
+        </header>
+
+        <div class="announcement-container">
+            
+            <div class="card">
+                <div class="creator-scroll">
+                    <div>
+                        <label class="section-label">Title</label>
+                        <input type="text" id="announceTitle" class="filled-input" placeholder="e.g. Grand Opening!">
+                    </div>
+
+                    <div>
+                        <label class="section-label">Message</label>
+                        <div class="editor-container">
+                            <div class="editor-toolbar">
+                                <button class="toolbar-btn" onmousedown="event.preventDefault(); execCmd('bold')"><i class="fas fa-bold"></i></button>
+                                <button class="toolbar-btn" onmousedown="event.preventDefault(); execCmd('italic')"><i class="fas fa-italic"></i></button>
+                                <button class="toolbar-btn" onmousedown="event.preventDefault(); execCmd('underline')"><i class="fas fa-underline"></i></button>
+                                <button class="toolbar-btn" onclick="toggleEmojiPopup()"><i class="far fa-smile"></i></button>
+                                <div class="emoji-popup" id="emojiPopup">
+                                    <span class="emoji-item" onclick="insertEmoji('😀')">😀</span>
+                                    <span class="emoji-item" onclick="insertEmoji('😋')">😋</span>
+                                    <span class="emoji-item" onclick="insertEmoji('🍕')">🍕</span>
+                                    <span class="emoji-item" onclick="insertEmoji('🎉')">🎉</span>
+                                </div>
+                            </div>
+                            <div id="editorContent" class="editor-content" contenteditable="true">
+                                Type your update here...
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="section-label">Featured Image</label>
+                        <div class="image-controls">
+                            <div class="upload-btn" onclick="document.getElementById('fileInput').click()">
+                                <i class="fas fa-cloud-upload-alt" style="font-size:1.4rem;"></i> Upload Photo
+                                <input type="file" id="fileInput" style="display:none" accept="image/*">
+                            </div>
+                            <div class="ai-btn" onclick="generateAIImage()">
+                                <i class="fas fa-wand-magic-sparkles" style="font-size:1.4rem;"></i> AI Generate
+                            </div>
+                        </div>
+                        
+                        <div class="big-preview" id="bigPreviewContainer">
+                            <img id="bigPreviewImg" src="">
+                            <div class="remove-img" onclick="resetImageBox()"><i class="fas fa-times"></i></div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="section-label">Schedule (Optional)</label>
+                        <input type="datetime-local" id="scheduleDate" class="filled-input">
+                    </div>
+                </div>
+
+                <div class="btn-row">
+                    <button class="action-btn btn-draft" onclick="saveDraft()">Save Draft</button>
+                    <button class="action-btn btn-publish" onclick="openPublishModal()">
+                        <i class="fas fa-paper-plane"></i> Publish Now
+                    </button>
+                </div>
+            </div>
+
+            <div class="right-column">
+                
+                <div>
+                    <label class="section-label">Live Preview</label>
+                    <div class="visual-card" id="visualCard">
+                        <div class="vc-image-area">
+                            <i class="fas fa-image" style="font-size:3rem; color:#E5E7EB;"></i>
+                        </div>
+                        <div class="vc-content">
+                            <div class="vc-date">Today, 12:00 PM</div>
+                            <div class="vc-title">New Announcement</div>
+                            <div class="vc-desc">Select a history item or type to see preview.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="flex:1; display:flex; flex-direction:column; overflow:hidden;">
+                    <label class="section-label">Recent Activity</label>
+                    <div class="history-list-box" id="historyList">
+                        </div>
+                </div>
+
+            </div>
+
+        </div>
+    </main>
+
+    <div id="publishModal" class="modal-overlay">
+        <div class="modal-box">
+            <h3 style="color:#2E7D32; margin-bottom:10px;">Confirm Publish</h3>
+            <p style="color:#666; font-size:0.9rem; margin-bottom:20px;">Are you sure you want to publish this announcement?</p>
+            <div class="modal-btns">
+                <button class="btn-modal" style="background:#ddd;" onclick="closePublishModal()">Cancel</button>
+                <button class="btn-modal btn-blue" onclick="finalPublish()">Yes, Publish</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        // --- 1. DATA & SETUP ---
+        // Using real placeholder images so history list looks good initially
+        let announcementDB = [
+            {
+                id: '1', date: '2025-12-12', title: 'Halloween Treats!', status: 'Published', type: 'publish',
+                content: 'Spooky discounts on all sweets today!', image: 'https://via.placeholder.com/600x300/ff9800/fff?text=Halloween'
+            },
+            {
+                id: '2', date: '2025-12-11', title: 'Todays Special', status: 'Scheduled', type: 'schedule',
+                content: 'Try our new Paneer Tikka Masala.', image: 'https://via.placeholder.com/600x300/4caf50/fff?text=Special'
+            },
+            {
+                id: '3', date: '2025-10-25', title: 'Upcoming Closure', status: 'Draft', type: 'draft',
+                content: 'Canteen will be closed for maintenance.', image: ''
+            }
+        ];
+
+        let currentImageSrc = null;
+        let editingId = null;
+
+        // --- INIT ---
+        window.onload = () => { renderHistory(); updateLivePreview(); };
+
+        // --- RENDER HISTORY LIST ---
+        function renderHistory() {
+            const list = document.getElementById('historyList');
+            list.innerHTML = '';
+
+            announcementDB.forEach(item => {
+                let dotClass = 'dot-published';
+                if(item.type === 'schedule') dotClass = 'dot-scheduled';
+                if(item.type === 'draft') dotClass = 'dot-draft';
+
+                const div = document.createElement('div');
+                div.className = 'history-item';
+                div.onclick = () => { loadIntoPreview(item.id); };
+                
+                // --- THUMBNAIL LOGIC ---
+                // If image exists, use it. Else show fallback icon.
+                let thumbHTML = item.image 
+                    ? `<img src="${item.image}" class="h-thumb">` 
+                    : `<div class="h-thumb" style="display:flex;align-items:center;justify-content:center;background:#eee;"><i class="fas fa-bullhorn" style="color:#999;"></i></div>`;
+
+                div.innerHTML = `
+                    ${thumbHTML}
+                    <div class="h-info">
+                        <div class="h-title">${item.title}</div>
+                        <div class="h-meta">
+                            <span class="status-dot ${dotClass}"></span> ${item.status} • ${item.date}
+                        </div>
+                    </div>
+                    <div class="h-actions">
+                        <i class="fas fa-pencil-alt h-icon" onclick="loadEdit('${item.id}', event)" title="Edit"></i>
+                        <i class="fas fa-trash-alt h-icon delete" onclick="deleteItem('${item.id}', event)" title="Delete"></i>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        // --- LIVE PREVIEW LOGIC ---
+        document.getElementById('announceTitle').addEventListener('input', updateLivePreview);
+        document.getElementById('editorContent').addEventListener('input', updateLivePreview);
+
+        function updateLivePreview() {
+            const title = document.getElementById('announceTitle').value || "New Announcement";
+            const content = document.getElementById('editorContent').innerText || "Details will appear here...";
+            const imgArea = document.querySelector('.vc-image-area');
+            
+            document.querySelector('.vc-title').innerText = title;
+            document.querySelector('.vc-desc').innerText = content;
+            
+            if(currentImageSrc) {
+                imgArea.innerHTML = `<img src="${currentImageSrc}">`;
+            } else {
+                imgArea.innerHTML = `<i class="fas fa-image" style="font-size:3rem; color:#E5E7EB;"></i>`;
+            }
+        }
+
+        function loadIntoPreview(id) {
+            const item = announcementDB.find(x => x.id === id);
+            if(!item) return;
+
+            const imgArea = document.querySelector('.vc-image-area');
+            document.querySelector('.vc-title').innerText = item.title;
+            document.querySelector('.vc-desc').innerText = item.content;
+            document.querySelector('.vc-date').innerText = item.date + " • " + item.status;
+            
+            if(item.image) imgArea.innerHTML = `<img src="${item.image}">`;
+            else imgArea.innerHTML = `<i class="fas fa-image" style="font-size:3rem; color:#E5E7EB;"></i>`;
+        }
+
+        // --- ACTIONS ---
+        function execCmd(cmd) { document.execCommand(cmd, false, null); }
+        function toggleEmojiPopup() { document.getElementById('emojiPopup').classList.toggle('show'); }
+        function insertEmoji(emoji) {
+            document.getElementById('editorContent').focus();
+            document.execCommand('insertText', false, emoji);
+            toggleEmojiPopup();
+            updateLivePreview();
+        }
+
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (ev) => { setImage(ev.target.result); };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        async function generateAIImage() {
+            const title = document.getElementById('announceTitle').value;
+            if(!title) { showToast('Enter title first!', 'error'); return; }
+            showToast('Generating Magic...');
+            const url = `https://image.pollinations.ai/prompt/delicious food poster ${title}?width=600&height=300&nologo=true`;
+            setTimeout(() => { setImage(url); showToast('Image Generated!'); }, 1500);
+        }
+
+        function setImage(src) {
+            currentImageSrc = src;
+            const img = document.getElementById('bigPreviewImg');
+            img.src = src;
+            document.getElementById('bigPreviewContainer').style.display = 'flex';
+            updateLivePreview();
+        }
+
+        function resetImageBox() {
+            currentImageSrc = null;
+            document.getElementById('bigPreviewContainer').style.display = 'none';
+            document.getElementById('fileInput').value = '';
+            updateLivePreview();
+        }
+
+        function openPublishModal() { document.getElementById('publishModal').style.display = 'flex'; }
+        function closePublishModal() { document.getElementById('publishModal').style.display = 'none'; }
+
+        function finalPublish() {
+            const title = document.getElementById('announceTitle').value;
+            const content = document.getElementById('editorContent').innerText;
+            const date = document.getElementById('scheduleDate').value;
+            
+            if(!title) { showToast('Title required'); closePublishModal(); return; }
+
+            const newItem = {
+                id: editingId || Date.now().toString(),
+                title: title,
+                content: content,
+                image: currentImageSrc,
+                date: date ? date.replace('T', ' ') : new Date().toLocaleDateString(),
+                status: date ? 'Scheduled' : 'Published',
+                type: date ? 'schedule' : 'publish'
+            };
+
+            if(editingId) {
+                const idx = announcementDB.findIndex(x => x.id === editingId);
+                if(idx !== -1) announcementDB[idx] = newItem;
+                editingId = null;
+                showToast('Announcement Updated!');
+            } else {
+                announcementDB.unshift(newItem);
+                showToast('Published Successfully!');
+            }
+
+            renderHistory();
+            loadIntoPreview(newItem.id); 
+            resetForm();
+            closePublishModal();
+        }
+
+        function loadEdit(id, event) {
+            event.stopPropagation();
+            const item = announcementDB.find(x => x.id === id);
+            if(!item) return;
+
+            editingId = id;
+            document.getElementById('announceTitle').value = item.title;
+            document.getElementById('editorContent').innerText = item.content;
+            document.getElementById('scheduleDate').value = ""; 
+            
+            if(item.image) setImage(item.image); else resetImageBox();
+            updateLivePreview();
+            showToast('Loaded for editing');
+        }
+
+        function deleteItem(id, event) {
+            event.stopPropagation();
+            if(confirm('Delete announcement?')) {
+                announcementDB = announcementDB.filter(x => x.id !== id);
+                renderHistory();
+                showToast('Deleted');
+            }
+        }
+
+        function saveDraft() { showToast('Saved to Drafts'); }
+
+        function resetForm() {
+            document.getElementById('announceTitle').value = '';
+            document.getElementById('editorContent').innerText = '';
+            resetImageBox();
+            updateLivePreview();
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerHTML = `<i class="fas fa-check-circle"></i> ${msg}`;
+            t.classList.add('show');
+            setTimeout(()=>t.classList.remove('show'), 3000);
+        }
+    </script>
+</body>
+</html>

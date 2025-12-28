@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Users - CampusServe</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* --- VARIABLES --- */
+        :root {
+            --bg-color: #f4f7f6;
+            --sidebar-bg: #e8f5e9;
+            --primary-green: #4caf50;
+            --light-green: #c8e6c9;
+            --header-green: #dcedc8;
+            --text-dark: #333;
+            --panel-bg: #e8f5e9;
+        }
+
+        /* --- GLOBAL RESET & NO BLINKING FIX --- */
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+            font-family: 'Segoe UI', sans-serif; 
+
+            /* PREVENT BLINKING / SELECTION EVERYWHERE */
+            -webkit-user-select: none; /* Safari */
+            -moz-user-select: none;    /* Firefox */
+            -ms-user-select: none;     /* IE/Edge */
+            user-select: none;         /* Standard */
+            
+            /* REMOVE BLUE HIGHLIGHT ON MOBILE */
+            -webkit-tap-highlight-color: transparent; 
+        }
+
+        /* EXCEPTION: Allow typing in Inputs */
+        input, textarea {
+            -webkit-user-select: text !important;
+            -moz-user-select: text !important;
+            -ms-user-select: text !important;
+            user-select: text !important;
+            cursor: text;
+        }
+
+        /* REMOVE FOCUS OUTLINES */
+        *:focus {
+            outline: none !important;
+        }
+        
+        body { display: flex; height: 100vh; background-color: var(--bg-color); overflow: hidden; }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 250px;
+            background-color: #E7F3EB;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #dcdcdc;
+        }
+
+        .logo {
+            color: #007E00;
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 40px;
+            text-align: center;
+            cursor: default;
+        }
+
+        .nav-links { list-style: none; }
+        .nav-links li { margin-bottom: 15px; }
+        .nav-links a {
+            text-decoration: none;
+            color: var(--text-dark);
+            font-size: 1rem;
+            font-weight: 500;
+            display: block;
+            padding: 10px 15px;
+            border-radius: 16px;
+            transition: 0.3s;
+            cursor: pointer;
+        }
+        .nav-links a.active {
+            background-color: #fff;
+            color: #016301;
+            font-size: 18px;
+            font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .nav-links a:hover { background-color: #c8e6c9; }
+
+        /* --- MAIN CONTENT --- */
+        .main-content { 
+            flex: 1; padding: 20px 30px; 
+            display: flex; flex-direction: column; 
+            overflow-y: auto; transition: margin-right 0.3s;
+        }
+
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-shrink: 0; }
+        .search-bar { background: #E8F5E9; padding: 10px 20px; border-radius: 20px;
+            display: flex; align-items: center; width: 300px; border: 1px solid #C8E6C9;}
+        .search-bar input {  border: none; background: transparent; outline: none; width: 100%; margin-left: 10px;}
+        .header-right { display: flex; align-items: center; gap: 20px; }
+        .notification {
+            position: relative; background: #E8F5E9; width: 40px; height: 40px;
+            border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer;
+        }
+        .notification i { color: #fdd835; font-size: 18px; -webkit-text-stroke: 1px #333; }
+        .menu-toggle-btn { width: 40px; height: 40px; border-radius: 8px; border: 2px solid #4caf50; color: #4caf50; display: flex; align-items: center; justify-content: center; cursor: pointer; background: #fff; }
+        .menu-toggle-btn:hover { background-color: #e8f5e9; }
+
+        /* --- RIGHT PANEL FOR MENU --- */
+        .right-panel-menu {
+            position: fixed; top: 0; right: -460px; width: 320px; height: 100vh;
+            background-color: var(--panel-bg); z-index: 1200;
+            box-shadow: -5px 0 15px rgba(0,0,0,0.1);
+            transition: right 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+            display: flex; flex-direction: column; overflow-y: auto;
+        }
+        .right-panel-menu.open { right: 0; }
+        .menu-content { display: flex; flex-direction: column; padding: 80px 20px 20px 20px; gap: 15px; width: 100%; }
+        
+        .panel-btn { 
+            background-color: #ffffff; border: 2px solid #e0e0e0; color: #2e7d32; 
+            padding: 12px 20px; border-radius: 30px; font-weight: 600; font-size: 0.9rem; 
+            text-align: left; cursor: pointer; transition: all 0.2s; white-space: nowrap; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05); text-decoration: none; display: block; 
+        }
+        .panel-btn:hover { border-color: #4caf50; color: #1b5e20; transform: translateX(5px); }
+
+        .panel-close-btn {
+            position: absolute; top: 25px; left: 20px; width: 40px; height: 40px; 
+            border: 2px solid #1B5E20; border-radius: 8px; display: flex; align-items: center; 
+            justify-content: center; color: #1B5E20; font-size: 20px; cursor: pointer; 
+            z-index: 1300; background-color: transparent; transition: background-color 0.2s;
+        }
+        .panel-close-btn:hover { background-color: #C8E6C9; }
+
+
+        /* --- USER LIST --- */
+        .page-title { color: #1b5e20; font-size: 1.5rem; font-weight: bold; margin-bottom: 20px; cursor: default; }
+        .user-table-container { display: flex; flex-direction: column; gap: 10px; }
+        .user-row { display: grid; grid-template-columns: 0.5fr 1.2fr 2fr 1.5fr 1.5fr 0.8fr; align-items: center; padding: 15px 20px; border-radius: 10px; font-size: 0.9rem; }
+        .table-header { border: 1px solid #c8e6c9; text-align: left; color: #1B5E20; font-weight: 500; padding: 15px; font-size: 14px; background-color: #C8E6C9; cursor: default; }
+        
+        .data-row { background-color: #eee; color: #333; transition: 0.2s; border: 1px solid transparent; }
+        .data-row:hover { background-color: #e0e0e0; transform: translateX(5px); border-color: #ccc; }
+        .data-row.active { border: 2px solid #4caf50; background-color: #e8f5e9; }
+        
+        .action-btn { width: 30px; height: 30px; background-color: #c8e6c9; border: 1px solid #81c784; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #2e7d32; cursor: pointer; transition: 0.2s; }
+        .action-btn:hover { background-color: #4caf50; color: #fff; transform: scale(1.1); }
+        .truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 10px; }
+
+        /* --- RIGHT PANEL (USER PROFILE) --- */
+        .right-panel {
+            width: 0; background-color: var(--panel-bg); border-left: 1px solid #c8e6c9;
+            flex-shrink: 0; transition: width 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column;
+            padding: 0; position: relative;
+        }
+        .right-panel.open { width: 350px; padding: 20px; }
+
+        .panel-header { text-align: center; font-size: 1.1rem; font-weight: bold; margin-bottom: 25px; color: #333; margin-top: 50px; }
+        
+        .profile-section { display: flex; align-items: flex-start; gap: 15px; margin-bottom: 25px; }
+        .avatar-circle { width: 60px; height: 60px; border-radius: 50%; background-color: #d1d1d1; flex-shrink: 0; }
+        .profile-text h4 { font-size: 1rem; color: #333; margin-bottom: 4px; font-weight: bold; }
+        .profile-text p { font-size: 0.85rem; color: #555; margin: 0; line-height: 1.4; }
+
+        .history-section { margin-bottom: 25px; display: flex; flex-direction: column; }
+        .history-section h5 { font-size: 0.95rem; color: #333; margin-bottom: 10px; font-weight: bold; }
+        
+        .history-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 12px; overflow: hidden; }
+        .history-header-row { display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: bold; padding: 12px 15px; background: #f9f9f9; color: #555; border-bottom: 1px solid #e0e0e0; }
+        
+        .history-list { background: #fff; transition: max-height 0.3s ease; }
+        .history-list.expanded { max-height: 250px; overflow-y: auto; }
+        .history-list::-webkit-scrollbar { width: 6px; }
+        .history-list::-webkit-scrollbar-thumb { background-color: #bdbdbd; border-radius: 3px; }
+
+        .history-item { display: flex; justify-content: space-between; align-items: center; padding: 15px; font-size: 0.85rem; background-color: #fff; border-bottom: 1px solid #eee; }
+        .order-meta { color: #888; font-size: 0.85rem; margin-bottom: 4px; }
+        .order-id-txt { font-weight: 700; color: #333; font-size: 0.9rem; }
+        .order-price { font-weight: 700; color: #333; font-size: 1rem; }
+
+        .see-more-btn { width: 100%; text-align: center; padding: 12px; background: #fff; font-weight: 600; font-size: 0.9rem; cursor: pointer; color: #2e7d32; border-top: 1px solid #eee; transition: 0.2s; }
+        .see-more-btn:hover { background-color: #f5f5f5; }
+
+        .stats-row { display: flex; gap: 15px; margin-bottom: 30px; }
+        .stat-card { flex: 1; padding: 15px; border-radius: 12px; font-size: 0.85rem; min-height: 100px; cursor: default; }
+        .green-card { background-color: #e2f2e4; border: 1px solid #c8e6c9; }
+        .green-card h6 { color: #2e7d32; font-weight: bold; margin-bottom: 8px; font-size: 0.9rem; }
+        .green-card ul { list-style: decimal inside; padding: 0; margin: 0; color: #444; font-size: 0.8rem; line-height: 1.6; }
+        .yellow-card { background-color: #fffde7; border: 1px solid #fff59d; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .yellow-card h6 { color: #f9a825; font-weight: bold; margin-bottom: 5px; font-size: 0.9rem; }
+        .review-count { font-size: 2rem; font-weight: bold; color: #fbc02d; }
+
+        /* Review Styles */
+        .review-item { padding: 15px; border-bottom: 1px solid #eee; display: flex; flex-direction: column; gap: 5px; }
+        .review-header { display: flex; justify-content: space-between; align-items: center; }
+        .r-product { font-weight: 700; font-size: 0.9rem; color: #1b5e20; }
+        .r-stars { color: #fbc02d; font-size: 0.8rem; }
+        .r-comment { font-size: 0.85rem; color: #555; font-style: italic; margin-top: 2px;}
+        .r-date { font-size: 0.75rem; color: #999; align-self: flex-end; }
+
+        /* Block User Footer */
+        .panel-footer { display: flex; justify-content: flex-end; align-items: center; gap: 10px; font-weight: 600; font-size: 0.95rem; color: #333; margin-top: auto; padding-top: 15px; border-top: 1px solid #e0e0e0; }
+        
+        .switch { position: relative; display: inline-block; width: 40px; height: 20px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 2px; bottom: 2px; background-color: white; transition: .4s; border-radius: 50%; }
+        
+        /* Updated: Red color for Blocked state */
+        input:checked + .slider { background-color: #e53935; }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="logo">CampusServe<br>Canteen</div>
+        <ul class="nav-links">
+            <li><a href="2dashboard.html">Dashboard</a></li>
+            <li><a href="3order_management.html">Orders</a></li>
+            <li><a href="4menu_management.html">Menu Management</a></li>
+            <li><a href="13transaction.html">Transactions</a></li>
+            <li><a href="6users.html" class="active">Users</a></li>
+            <li><a href="5analytics.html">Analytics</a></li>
+            <li><a href="11announcement.html">Announcements</a></li>
+            <li><a href="9settings.html">Settings</a></li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        <header>
+            <div class="search-bar"><i class="fas fa-search" style="color:#aaa;"></i><input type="text" id="userSearch" placeholder="Search user..." onkeyup="filterUsers()"></div>
+            <div class="header-right">
+                <div class="notification"><i class="fa-solid fa-bell"></i></div>
+                <div class="menu-toggle-btn" onclick="toggleMenuSidebar()"><i class="fas fa-bars"></i></div>
+            </div>
+        </header>
+
+        <h2 class="page-title">Users</h2>
+
+        <div class="user-table-container" id="userList">
+            <div class="user-row table-header">
+                <div>Sr no</div><div>Name</div><div>Email ID</div><div>Phone Number</div><div>Register Date</div><div>Action</div>
+            </div>
+
+            <div class="user-row data-row" id="row-1">
+                <div>1</div><div class="truncate">Sanchi Shukla</div><div class="truncate">sanchishukla@gmail.com</div><div>9324441231</div><div>Wed, 12 jan,<br><span style="font-size:0.8rem; color:#666;">10:00 am</span></div>
+                <div><div class="action-btn" onclick="openUserProfile('row-1', 'Sanchi Shukla', 'sanchishukla@gmail.com', '9324441231')"><i class="fas fa-eye"></i></div></div>
+            </div>
+            <div class="user-row data-row" id="row-2">
+                <div>2</div><div class="truncate">Riya Sharma</div><div class="truncate">riya.sharma@vpt.edu.in</div><div>9324441231</div><div>Wed, 12 jan,<br><span style="font-size:0.8rem; color:#666;">10:00 am</span></div>
+                <div><div class="action-btn" onclick="openUserProfile('row-2', 'Riya Sharma', 'riya.sharma@vpt.edu.in', '9324441231')"><i class="fas fa-eye"></i></div></div>
+            </div>
+        </div>
+    </main>
+
+    <aside class="right-panel-menu" id="menuPanel">
+        <div class="panel-close-btn" onclick="toggleMenuSidebar()">
+            <i class="fas fa-bars"></i>
+        </div>
+        <div class="menu-content">
+            <h3 style="color:#1b5e20; margin-bottom:10px;">Menu Actions</h3>
+            <a href="7staff.html" class="panel-btn">Canteen Staff</a>
+            <a href="8complains.html" class="panel-btn">Complains</a>
+            <a href="10feedback.html" class="panel-btn">Feedback</a>
+        </div>
+    </aside>
+
+    <aside class="right-panel" id="userPanel">
+        <div class="panel-close-btn" onclick="closeUserPanel()">
+            <i class="fas fa-times"></i>
+        </div>
+
+        <div class="panel-header">User Profile</div>
+        
+        <div class="profile-section">
+            <div class="avatar-circle"></div>
+            <div class="profile-text">
+                <h4 id="pName">User Name</h4>
+                <p id="pEmail">email@example.com</p>
+                <p id="pPhone">9876543210</p>
+            </div>
+        </div>
+
+        <div class="history-section">
+            <h5>Purchase History</h5>
+            <div class="history-card">
+                <div class="history-header-row">
+                    <span>Order Details</span>
+                    <span>Total</span>
+                </div>
+                <div class="history-list" id="purchaseList"></div>
+                <div class="see-more-btn" id="seeMoreBtn" onclick="toggleSeeMore()">See More</div>
+            </div>
+        </div>
+
+        <div class="history-section">
+            <h5>Reviews Given</h5>
+            <div class="history-card">
+                <div class="history-list" id="reviewList">
+                    <div class="review-item">
+                        <div class="review-header">
+                            <span class="r-product">Veg Burger</span>
+                            <span class="r-stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="far fa-star"></i></span>
+                        </div>
+                        <span class="r-comment">"The bun was fresh, but a bit spicy."</span>
+                        <span class="r-date">12 Jan, 2024</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats-row">
+            <div class="stat-card green-card">
+                <h6>Most Order</h6>
+                <ul><li>1. Veg Burger</li><li>2. Vada Pav</li><li>3. Coke</li></ul>
+            </div>
+            <div class="stat-card yellow-card">
+                <h6>Total Reviews</h6>
+                <div class="review-count">2</div>
+            </div>
+        </div>
+
+        <div class="panel-footer">
+            <span id="blockLabel">Block User</span>
+            <label class="switch">
+                <input type="checkbox" id="blockToggle" onchange="toggleBlockUser()">
+                <span class="slider"></span>
+            </label>
+        </div>
+    </aside>
+
+    <script>
+        function toggleMenuSidebar() {
+            document.getElementById('menuPanel').classList.toggle('open');
+        }
+
+        function filterUsers() {
+            const input = document.getElementById('userSearch').value.toLowerCase();
+            document.querySelectorAll('.data-row').forEach(row => { 
+                row.style.display = row.innerText.toLowerCase().includes(input) ? "grid" : "none"; 
+            });
+        }
+
+        const panel = document.getElementById('userPanel');
+        const historyList = document.getElementById('purchaseList');
+        const seeMoreBtn = document.getElementById('seeMoreBtn');
+
+        function openUserProfile(rowId, name, email, phone) {
+            document.querySelectorAll('.data-row').forEach(r => r.classList.remove('active'));
+            document.getElementById(rowId).classList.add('active');
+
+            document.getElementById('pName').innerText = name;
+            document.getElementById('pEmail').innerText = email;
+            document.getElementById('pPhone').innerText = phone;
+
+            // Reset Block Toggle
+            const toggle = document.getElementById('blockToggle');
+            toggle.checked = false;
+            toggleBlockUser(); // Call to reset text
+
+            historyList.innerHTML = '';
+            historyList.classList.remove('expanded');
+            seeMoreBtn.style.display = 'block';
+            seeMoreBtn.innerText = 'See More';
+
+            for(let i=1; i<=10; i++) {
+                const itemHTML = `
+                <div class="history-item" style="display: ${i > 3 ? 'none' : 'flex'};">
+                    <div><div class="order-meta">Order on ${8+i} Dec</div><div class="order-id-txt">#A6${i}</div></div>
+                    <div class="order-price">₹${300 + i*10}</div>
+                </div>`;
+                historyList.insertAdjacentHTML('beforeend', itemHTML);
+            }
+
+            panel.classList.add('open');
+        }
+
+        function closeUserPanel() {
+            panel.classList.remove('open');
+            document.querySelectorAll('.data-row').forEach(r => r.classList.remove('active'));
+        }
+
+        function toggleSeeMore() {
+            const items = document.querySelectorAll('.history-item');
+            const isExpanded = historyList.classList.contains('expanded');
+            
+            if (!isExpanded) {
+                items.forEach(item => item.style.display = 'flex');
+                historyList.classList.add('expanded');
+                seeMoreBtn.innerText = 'Show Less';
+            } else {
+                items.forEach((item, index) => { if (index >= 3) item.style.display = 'none'; });
+                historyList.classList.remove('expanded');
+                seeMoreBtn.innerText = 'See More';
+            }
+        }
+
+        // Logic to toggle text between Block and Unblock
+        function toggleBlockUser() {
+            const isBlocked = document.getElementById('blockToggle').checked;
+            const label = document.getElementById('blockLabel');
+            
+            if(isBlocked) {
+                label.innerText = "Unblock User";
+                label.style.color = "#d32f2f"; // Red text warning
+            } else {
+                label.innerText = "Block User";
+                label.style.color = "#333";
+            }
+        }
+    </script>
+</body>
+</html>

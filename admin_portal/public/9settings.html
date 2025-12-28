@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings - CampusServe</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* --- VARIABLES --- */
+        :root {
+            --bg-color: #f4f7f6;
+            --sidebar-bg: #e8f5e9;
+            --primary-green: #4caf50;
+            --light-green: #c8e6c9;
+            --header-green: #dcedc8;
+            --text-dark: #333;
+            --panel-bg: #e8f5e9;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        
+        body { display: flex; height: 100vh; background-color: var(--bg-color); overflow: hidden; }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 250px;
+            background-color: #E7F3EB;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #dcdcdc;
+        }
+
+        .logo {
+            color: #007E00; /* Dark Green */
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        .nav-links { list-style: none; }
+        .nav-links li { margin-bottom: 15px; }
+        .nav-links a {
+            text-decoration: none;
+            color: var(--text-dark);
+            font-size: 1rem;
+            font-weight: 500;
+            display: block;
+            padding: 10px 15px;
+            border-radius: 16px;
+            transition: 0.3s;
+        }
+        .nav-links a.active {
+            background-color: #fff;
+            color: #016301;
+            font-size: 18px;
+            font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .nav-links a:hover { background-color: #c8e6c9; }
+
+        .main-content { flex: 1; padding: 20px 30px; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* HEADER */
+        header { display: flex; justify-content: flex-end; align-items: center; margin-bottom: 25px; flex-shrink: 0; }
+        .header-right { display: flex; align-items: center; gap: 20px; }
+        .notification {
+            position: relative; background: #E8F5E9; width: 40px; height: 40px;
+            border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer;
+        }
+        .notification i { color: #fdd835; font-size: 18px; -webkit-text-stroke: 1px #333; }
+        
+        .menu-toggle-btn { width: 40px; height: 40px; border-radius: 8px; border: 2px solid #4caf50; color: #4caf50; display: flex; align-items: center; justify-content: center; cursor: pointer; background: #fff; font-size: 1.2rem; }
+        .menu-toggle-btn:hover { background-color: #e8f5e9; }
+
+        /* --- RIGHT PANEL MENU (OVERLAY) --- */
+        .right-panel-menu {
+            position: fixed;
+            top: 0;
+            right: -460px; 
+            width: 320px;
+            height: 100vh;
+            background-color: var(--panel-bg);
+            z-index: 1200; 
+            box-shadow: -5px 0 15px rgba(0,0,0,0.1);
+            transition: right 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+        .right-panel-menu.open { right: 0; }
+
+        .menu-content { display: flex; flex-direction: column; padding: 80px 20px 20px 20px; gap: 15px; width: 100%; }
+        
+        .panel-btn { 
+            background-color: #ffffff; 
+            border: 2px solid #e0e0e0; 
+            color: #2e7d32; 
+            padding: 12px 20px; 
+            border-radius: 30px; 
+            font-weight: 600; 
+            font-size: 0.9rem; 
+            text-align: left; 
+            cursor: pointer; 
+            transition: all 0.2s; 
+            white-space: nowrap; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05); 
+            text-decoration: none; 
+            display: block; 
+        }
+        .panel-btn:hover { border-color: #4caf50; color: #1b5e20; transform: translateX(5px); }
+
+        .panel-close-btn {
+            position: absolute;
+            top: 25px;
+            left: 20px;
+            width: 40px; 
+            height: 40px; 
+            border: 2px solid #1B5E20; 
+            border-radius: 8px;
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            color: #1B5E20;
+            font-size: 20px; 
+            cursor: pointer; 
+            z-index: 1300;
+            background-color: transparent;
+            transition: background-color 0.2s;
+        }
+        .panel-close-btn:hover { background-color: #C8E6C9; }
+
+
+        /* --- SETTINGS LAYOUT --- */
+        .settings-container { display: flex; gap: 40px; height: 100%; overflow: hidden; padding-bottom: 20px; }
+
+        .settings-nav { width: 280px; background-color: #e8f5e9; border: 1px solid #c8e6c9; border-radius: 15px; padding: 20px; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; overflow-y: auto; }
+        .set-nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 15px; border-radius: 30px; background: #fff; border: 1px solid #c8e6c9; color: #333; font-weight: 500; font-size: 0.9rem; cursor: pointer; transition: 0.2s; }
+        .set-nav-item:hover { transform: translateX(5px); border-color: #4caf50; }
+        .set-nav-item.active { background-color: #c8e6c9; border: 1px solid #4caf50; font-weight: bold; color: #1b5e20; }
+        .set-nav-icon { width: 20px; text-align: center; }
+
+        .settings-content-area { flex: 1; overflow-y: auto; position: relative; padding-right: 10px; }
+        .settings-view { display: none; } 
+        .settings-view.active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* FORM ELEMENTS */
+        .form-section { background: #fff; border-radius: 20px; padding: 30px; border: 1px solid #eee; margin-bottom: 20px; position: relative; }
+        .form-title { font-size: 1.1rem; font-weight: bold; color: #1b5e20; margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .form-group { margin-bottom: 15px; }
+        .label-txt { display: block; font-weight: bold; font-size: 0.85rem; color: #1b5e20; margin-bottom: 5px; }
+        .input-field { width: 100%; padding: 10px 15px; border: 1px solid #ccc; border-radius: 8px; outline: none; font-size: 0.9rem; transition: 0.3s; }
+        .input-field:focus { border-color: #4caf50; }
+        
+        .input-field[readonly] { background-color: transparent; border-color: transparent; padding-left: 0; font-weight: 500; color: #555; cursor: default; }
+        .input-field:not([readonly]) { background-color: #fff; border: 1px solid #ccc; }
+        select.input-field { background-color: #fff; cursor: pointer; }
+
+        .btn-green { background-color: #4caf50; color: #fff; padding: 10px 20px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        .btn-outline { background: transparent; border: 1px solid #4caf50; color: #4caf50; padding: 8px 15px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        .btn-outline[disabled] { opacity: 0.5; cursor: not-allowed; border-color: #ccc; color: #ccc; }
+
+        /* TOGGLES */
+        .toggle-row { display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 15px; border-radius: 12px; margin-bottom: 10px; border: 1px solid #f0f0f0; }
+        .toggle-label h4 { font-size: 0.9rem; margin-bottom: 3px; color: #333; }
+        .toggle-label p { font-size: 0.75rem; color: #777; margin: 0; }
+        .switch { position: relative; display: inline-block; width: 46px; height: 24px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: #4caf50; }
+        input:checked + .slider:before { transform: translateX(22px); }
+
+        /* ADMIN PROFILE */
+        .profile-header-card { display: flex; flex-direction: column; align-items: center; background: #e8f5e9; padding: 20px; border-radius: 15px; margin-bottom: 20px; border: 1px solid #c8e6c9; position: relative; }
+        .profile-img-wrapper { position: relative; display: inline-block; }
+        .admin-pic { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 3px solid #fff; }
+        .main-edit-icon { position:absolute; top:10px; right:10px; color:#4caf50; cursor:pointer; z-index: 2; padding: 5px; font-size: 1.2rem; transition: 0.2s; }
+        .main-edit-icon:hover { transform: scale(1.1); }
+        .camera-icon-btn { position: absolute; bottom: 0; right: 0; background: #4caf50; color: white; border-radius: 50%; width: 30px; height: 30px; display: none; align-items: center; justify-content: center; cursor: pointer; border: 2px solid #fff; transition: 0.2s; }
+        .camera-icon-btn:hover { background: #43a047; }
+        .profile-edit-menu { display: none; position: absolute; top: 90px; left: 50%; transform: translateX(-50%); background: #fff; border: 1px solid #c8e6c9; border-radius: 8px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); z-index: 5; overflow: hidden; width: 180px; }
+        .profile-edit-menu.show { display: block; }
+        .profile-edit-menu-item { padding: 12px 15px; cursor: pointer; font-size: 0.9rem; color: #333; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #f0f0f0; }
+        .profile-edit-menu-item:hover { background: #f1f8e9; color: #1b5e20; }
+
+        /* CANTEEN DETAILS */
+        .logo-box { background: #e8f5e9; padding: 20px; border-radius: 12px; text-align: center; border: 1px dashed #4caf50; }
+        .day-checkboxes { display: flex; gap: 10px; margin-top: 5px; flex-wrap: wrap; }
+        .day-chk { display: flex; align-items: center; gap: 5px; font-size: 0.8rem; background: #fff; padding: 5px 10px; border-radius: 15px; border: 1px solid #ddd; }
+        .day-chk input[disabled] { cursor: not-allowed; }
+        .section-edit-icon { position:absolute; top:20px; right:20px; color:#4caf50; cursor:pointer; font-size: 1.2rem; transition:0.2s; }
+        .section-edit-icon:hover { transform: scale(1.1); }
+
+        /* PAYMENT SETTINGS STYLES */
+        .new-charge-box { margin-top: 15px; padding: 15px; border: 1px dashed #4caf50; border-radius: 10px; background: #f1f8e9; display: none; }
+        .new-charge-box.show { display: block; animation: fadeIn 0.3s; }
+        .upi-options label { display: block; margin-bottom: 8px; font-size: 0.9rem; cursor: pointer; }
+        .upi-options input { margin-right: 8px; }
+
+        .data-btn { width: 100%; text-align: left; padding: 15px; margin-bottom: 10px; border-radius: 8px; background: #66bb6a; color: white; border: none; font-weight: bold; cursor: pointer; font-size: 0.95rem; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .data-btn:hover { background: #43a047; }
+
+        /* MODAL */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000; align-items: center; justify-content: center; }
+        .modal-overlay.show { display: flex; }
+        .custom-modal-box { background: #fff; padding: 30px; border-radius: 20px; text-align: center; width: 400px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        .modal-title { font-size: 1.2rem; font-weight: bold; color: #1b5e20; margin-bottom: 15px; }
+        .modal-actions { display: flex; gap: 15px; justify-content: center; margin-top: 20px; }
+        .btn-cancel { background: #eee; color: #333; padding: 10px 20px; border-radius: 20px; border: none; cursor: pointer; font-weight: bold; }
+        .btn-confirm { background: #66bb6a; color: white; padding: 10px 20px; border-radius: 20px; border: none; cursor: pointer; font-weight: bold; }
+
+        /* TOAST */
+        .toast-notification { visibility: hidden; min-width: 250px; background-color: #2e7d32; color: #fff; text-align: center; border-radius: 8px; padding: 15px; position: fixed; z-index: 3000; left: 50%; top: 30px; transform: translateX(-50%); box-shadow: 0 4px 15px rgba(0,0,0,0.2); font-weight: 600; opacity: 0; transition: opacity 0.5s, top 0.5s; display:flex; gap:10px; align-items:center; justify-content:center;}
+        .toast-notification.show { visibility: visible; opacity: 1; top: 50px; }
+
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="logo">CampusServe<br>Canteen</div>
+        <ul class="nav-links">
+            <li><a href="2dashboard.html">Dashboard</a></li>
+            <li><a href="3order_management.html">Orders</a></li>
+            <li><a href="4menu_management.html">Menu Management</a></li>
+            <li><a href="13transaction.html">Transactions</a></li>
+            <li><a href="6users.html">Users</a></li>
+            <li><a href="5analytics.html">Analytics</a></li>
+            <li><a href="11announcement.html">Announcements</a></li>
+            <li><a href="9settings.html" class="active">Settings</a></li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        <header>
+            <div class="header-right">
+                <div class="notification">
+                        <i class="fa-solid fa-bell"></i>
+                    </div>
+                <div class="menu-toggle-btn" onclick="toggleMenuSidebar()"><i class="fas fa-bars"></i></div>
+            </div>
+        </header>
+
+        <div class="settings-container">
+            <div class="settings-nav">
+                <div class="set-nav-item active" onclick="showView('admin')"><i class="fas fa-user-circle set-nav-icon"></i> Admin Profile</div>
+                <div class="set-nav-item" onclick="showView('canteen')"><i class="fas fa-store set-nav-icon"></i> Canteen Details</div>
+                <div class="set-nav-item" onclick="showView('payment')"><i class="fas fa-money-bill-wave set-nav-icon"></i> Payment Settings</div>
+                <div class="set-nav-item" onclick="showView('orders')"><i class="fas fa-list-alt set-nav-icon"></i> Orders Details</div>
+                <div class="set-nav-item" onclick="showView('receipt')"><i class="fas fa-receipt set-nav-icon"></i> Receipt & Printer</div>
+                <div class="set-nav-item" onclick="showView('notify')"><i class="fas fa-bell set-nav-icon"></i> Notification Settings</div>
+                <div class="set-nav-item" onclick="showView('access')"><i class="fas fa-users-cog set-nav-icon"></i> User Access Controls</div>
+                <div class="set-nav-item" onclick="showView('system')"><i class="fas fa-cog set-nav-icon"></i> System Preferences</div>
+                <div class="set-nav-item" onclick="showView('data')"><i class="fas fa-cloud-upload-alt set-nav-icon"></i> Data & Backup</div>
+                <div class="set-nav-item" onclick="showView('logout')"><i class="fas fa-sign-out-alt set-nav-icon"></i> Log out</div>
+            </div>
+
+            <div class="settings-content-area">
+                
+                <div id="view-admin" class="settings-view active">
+                    <div class="profile-header-card">
+                        <i class="fas fa-edit main-edit-icon" id="mainEditBtn" title="Toggle Edit Mode"></i>
+                        <div class="profile-img-wrapper">
+                            <img src="https://i.pravatar.cc/150?img=12" class="admin-pic" id="adminProfilePic">
+                            <div class="camera-icon-btn" id="cameraIconBtn"><i class="fas fa-camera"></i></div>
+                        </div>
+                        <div class="profile-edit-menu" id="profileEditMenu">
+                            <div class="profile-edit-menu-item" onclick="triggerFileInput()"><i class="fas fa-upload"></i> Select from device</div>
+                            <div class="profile-edit-menu-item" onclick="openUrlModal()"><i class="fas fa-link"></i> Paste URL</div>
+                        </div>
+                        <input type="file" id="hiddenFileInput" hidden accept="image/*">
+                    </div>
+                    <div class="form-section">
+                        <div class="form-group"><label class="label-txt">Admin Name</label><input type="text" class="input-field profile-input" id="adminName" value="Will Byers" data-original="Will Byers" readonly></div>
+                        <div class="form-group"><label class="label-txt">Email Address</label><input type="text" class="input-field profile-input" id="adminEmail" value="willbyers@gmail.com" data-original="willbyers@gmail.com" readonly></div>
+                        <div class="form-group"><label class="label-txt">Phone Number</label><input type="text" class="input-field profile-input" id="adminPhone" value="123456789" data-original="123456789" readonly></div>
+                        <div style="display:flex; gap:15px; margin-top:20px; align-items: center;">
+                            <button class="btn-green" onclick="togglePasswordForm()">Change Password</button>
+                            <button class="btn-green" id="saveProfileBtn" style="display: none;" onclick="saveProfileChanges()">Save Changes</button>
+                        </div>
+                    </div>
+                    <div class="form-section" id="passwordFormSection" style="display: none; border: 2px solid #e8f5e9;">
+                        <div class="form-title">Change Password</div>
+                        <div class="form-group"><label class="label-txt">Email</label><input type="text" class="input-field" value="willbyers@gmail.com" readonly style="background:#f9f9f9; padding-left:15px;"></div>
+                        <div class="form-group"><label class="label-txt">Enter Current Password</label><input type="password" class="input-field"></div>
+                        <div class="form-group"><label class="label-txt">Enter New Password</label><input type="password" class="input-field"></div>
+                        <button class="btn-green" style="margin-top:10px;" onclick="showToast('Password Updated Successfully!')">Update Password</button>
+                    </div>
+                </div>
+
+                <div id="view-canteen" class="settings-view">
+                    <div class="form-section">
+                        <i class="fas fa-edit section-edit-icon" id="canteenEditBtn"></i>
+                        <div class="toggle-row" style="margin-bottom:20px; border:2px solid #ffebee; background:#fffafa;">
+                            <div class="toggle-label"><h4 style="color:#d32f2f;">Emergency / Store Closed</h4><p>Overrides schedule to close shop.</p></div>
+                            <label class="switch"><input type="checkbox"><span class="slider" style="background:#ccc;"></span></label>
+                        </div>
+
+                        <div class="form-group"><label class="label-txt">Canteen Name</label><input type="text" class="input-field canteen-input" value="College Canteen" readonly></div>
+                        <div class="form-group"><label class="label-txt">College Name</label><input type="text" class="input-field canteen-input" value="Vidyalankar Polytechnic" readonly></div>
+                        <div class="form-group"><label class="label-txt">Canteen Location</label><input type="text" class="input-field canteen-input" value="Basement" readonly></div>
+                        <div class="form-group"><label class="label-txt">Operating Time</label><input type="text" class="input-field canteen-input" value="10:00 AM - 5:00 PM" readonly></div>
+                        <div class="form-group">
+                            <label class="label-txt">Working Days</label>
+                            <div class="day-checkboxes">
+                                <label class="day-chk"><input type="checkbox" class="canteen-input" checked disabled> Mon</label>
+                                <label class="day-chk"><input type="checkbox" class="canteen-input" checked disabled> Tue</label>
+                                <label class="day-chk"><input type="checkbox" class="canteen-input" checked disabled> Wed</label>
+                                <label class="day-chk"><input type="checkbox" class="canteen-input" checked disabled> Thu</label>
+                                <label class="day-chk"><input type="checkbox" class="canteen-input" checked disabled> Fri</label>
+                                <label class="day-chk"><input type="checkbox" class="canteen-input" checked disabled> Sat</label>
+                            </div>
+                        </div>
+                        <div class="form-group"><label class="label-txt">Contact Number</label><input type="text" class="input-field canteen-input" value="123456789" readonly></div>
+                        <div class="form-group"><label class="label-txt">Support Email</label><input type="text" class="input-field canteen-input" value="support@canteen.com" readonly></div>
+                        <div class="form-group" style="display:flex; gap:20px; align-items:center; margin-top:20px;">
+                            <div class="logo-box"><i class="fas fa-utensils" style="font-size:2rem; color:#4caf50;"></i><div style="font-weight:bold; color:#1b5e20;">COLLEGE CANTEEN</div></div>
+                            <button class="btn-outline" id="updateLogoBtn" onclick="showToast('Logo Updated!')" disabled>Update Logo</button>
+                        </div>
+                        <div style="display:none; text-align:center; margin-top:20px;" id="updateCanteenBtnWrapper"><button class="btn-green" onclick="saveCanteenChanges()">Update Details</button></div>
+                    </div>
+                </div>
+
+                <div id="view-payment" class="settings-view">
+                    <div class="form-section">
+                        <div class="form-title">Taxes & Charges</div>
+                        
+                        <div id="existingCharges">
+                            <div class="form-group"><label class="label-txt">Packaging Fee ($)</label><input type="text" class="input-field" value="0.50"></div>
+                        </div>
+
+                        <button class="btn-green" onclick="toggleAddCharge()">Add New Charge</button>
+                        
+                        <div id="newChargeForm" class="new-charge-box">
+                            <div class="form-group"><label class="label-txt">Charge Name</label><input type="text" id="newChargeName" class="input-field" placeholder="e.g. Service Charge"></div>
+                            <div class="form-group"><label class="label-txt">Amount/Percentage</label><input type="text" id="newChargeAmount" class="input-field" placeholder="e.g. 2.00"></div>
+                            <button class="btn-green" style="width:100%" onclick="saveNewCharge()">Save New Charge</button>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <div class="toggle-row"><div class="toggle-label"><h4>Enable Cash on Counter</h4></div><label class="switch"><input type="checkbox" class="pay-toggle" checked><span class="slider"></span></label></div>
+                        <div class="toggle-row"><div class="toggle-label"><h4>Enable UPI Payments</h4></div><label class="switch"><input type="checkbox" class="pay-toggle" checked><span class="slider"></span></label></div>
+                        
+                        <div class="form-group" style="margin-top:20px;">
+                            <label class="label-txt">Select UPI Apps</label>
+                            <div class="upi-options" style="margin-top:5px;">
+                                <label><input type="checkbox" class="pay-toggle" checked> Google Pay</label>
+                                <label><input type="checkbox" class="pay-toggle" checked> Paytm</label>
+                                <label><input type="checkbox" class="pay-toggle"> BHIM</label>
+                                <label><input type="checkbox" class="pay-toggle"> PhonePe</label>
+                            </div>
+                        </div>
+                        <button class="btn-green" id="savePaymentBtn" style="width:100%; margin-top:10px; display:none;" onclick="savePaymentSettings()">Save Payment Settings</button>
+                    </div>
+                </div>
+
+                <div id="view-orders" class="settings-view">
+                    <div class="form-section">
+                        <div class="toggle-row"><div class="toggle-label"><h4>Auto-Cancel Unpaid Cash Orders</h4></div><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+                        <div class="toggle-row"><div class="toggle-label"><h4>Student Cancel Policy (Cash Only)</h4></div><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+                        <div class="toggle-row"><div class="toggle-label"><h4>Order Confirmation Required by Admin</h4></div><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+                        <div class="toggle-row"><div class="toggle-label"><h4>Cash Payment Verification</h4></div><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+                        <div class="toggle-row"><div class="toggle-label"><h4>Token Generation Rule</h4></div><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+                        <div class="toggle-row"><div class="toggle-label"><h4>Kitchen Processing Sequence</h4></div><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+                        
+                        <div class="form-group" style="margin-top:20px; border-top:1px solid #eee; padding-top:10px;">
+                            <label class="label-txt">Order Numbering</label>
+                            <div style="display:flex; gap:10px; align-items:center;">
+                                <label style="font-size:0.9rem;"><input type="radio" name="orderseq" checked> Reset Daily (001)</label>
+                                <label style="font-size:0.9rem;"><input type="radio" name="orderseq"> Continuous Sequence</label>
+                            </div>
+                        </div>
+
+                        <div style="display:flex; gap:15px; margin-top:20px;"><button class="btn-green" onclick="showToast('Order Rules Saved!')">Save Order Rules</button><button class="btn-outline">Reset to Default</button></div>
+                    </div>
+                </div>
+
+                <div id="view-receipt" class="settings-view">
+                    <div class="form-section">
+                        <div class="form-title">Thermal Printer Configuration</div>
+                        <div class="form-group">
+                            <label class="label-txt">Printer Type</label>
+                            <select class="input-field">
+                                <option>Network Printer (LAN/WiFi)</option>
+                                <option>USB Printer</option>
+                                <option>Bluetooth Printer</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="label-txt">Paper Size</label>
+                            <div style="display:flex; gap:20px; margin-top:5px;">
+                                <label style="cursor:pointer; font-size:0.9rem;"><input type="radio" name="paper" checked> 80mm (Standard)</label>
+                                <label style="cursor:pointer; font-size:0.9rem;"><input type="radio" name="paper"> 58mm (Small)</label>
+                            </div>
+                        </div>
+                        <div class="toggle-row" style="border:none; padding:0; margin-top:15px; background:none;">
+                            <div class="toggle-label"><h4>Auto-Print New Orders</h4></div>
+                            <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <div class="form-title">Bill Customization</div>
+                        <div class="form-group">
+                            <label class="label-txt">Canteen GSTIN / Reg No.</label>
+                            <input type="text" class="input-field" placeholder="e.g. 27ABCDE1234F1Z5">
+                        </div>
+                        <div class="form-group">
+                            <label class="label-txt">Receipt Header</label>
+                            <input type="text" class="input-field" value="*** CAMPUS SERVE ***">
+                        </div>
+                        <div class="form-group">
+                            <label class="label-txt">Receipt Footer Message</label>
+                            <textarea class="input-field" rows="3">Thank you for dining with us!
+Please dispose of trash responsibly.</textarea>
+                        </div>
+                        <button class="btn-green" onclick="showToast('Receipt Settings Saved!')">Save Configuration</button>
+                    </div>
+                </div>
+
+                <div id="view-notify" class="settings-view">
+                    <div class="form-section">
+                        <div class="toggle-row"><div class="toggle-label"><h4>New order placed</h4></div><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+                        <div class="toggle-row"><div class="toggle-label"><h4>Order ready for pickup</h4></div><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+                        <div class="toggle-row"><div class="toggle-label"><h4>Payment received</h4></div><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+                        <div class="toggle-row"><div class="toggle-label"><h4>Pending order reminder</h4></div><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+                        <button class="btn-green" style="margin-top:20px;" onclick="showToast('Preferences Saved!')">Save Preferences</button>
+                    </div>
+                </div>
+
+                <div id="view-access" class="settings-view">
+                    <div class="form-section">
+                        <div class="toggle-row"><div class="toggle-label"><h4>Allow only college email login</h4></div><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+                        <div class="toggle-row"><div class="toggle-label"><h4>Block users with repeated cancellations</h4></div><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+                        <div class="toggle-row"><div class="toggle-label"><h4>Temporarily suspend user account</h4></div><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+                        <div class="toggle-row"><div class="toggle-label"><h4>Auto logout inactive users</h4></div><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+                        <button class="btn-green" style="margin-top:20px;" onclick="showToast('Access Rules Saved!')">Save Rules</button>
+                    </div>
+                </div>
+
+                <div id="view-system" class="settings-view">
+                    <div class="form-section">
+                        <div class="form-group"><label class="label-txt">Date & Time Format</label><input type="text" class="input-field" value="DD/MM/YYYY hh:mm A"></div>
+                        <div class="form-group">
+                            <label class="label-txt">Theme</label>
+                            <select class="input-field">
+                                <option>Light Mode (Default)</option>
+                                <option>Dark Mode</option>
+                                <option>System Default</option>
+                            </select>
+                        </div>
+                        <button class="btn-green" style="margin-top:10px;" onclick="showToast('System Preferences Saved!')">Save Preferences</button>
+                    </div>
+                </div>
+
+                <div id="view-data" class="settings-view">
+                    <div class="form-section" style="text-align:center;">
+                        <h3 style="color:#1b5e20; margin-bottom:20px;">Data Management</h3>
+                        <button class="data-btn" onclick="showToast('Exporting Orders...')">Export Orders (CSV / PDF)</button>
+                        <button class="data-btn" onclick="showToast('Exporting Transactions...')">Export Transactions</button>
+                        <button class="data-btn" onclick="showToast('Exporting Report...')">Export Attendance Report</button>
+                        <button class="data-btn" onclick="showToast('Backup Started...')">Manual Backup Data</button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <div id="logoutModal" class="modal-overlay">
+            <div class="custom-modal-box"><div class="modal-title">Confirm Logout</div><p style="color:#666; margin-bottom:20px;">Are you sure you want to logout?</p><div class="modal-actions"><button class="btn-cancel" onclick="closeLogout()">Cancel</button><button class="btn-confirm" onclick="location.href='index.html'">Logout</button></div></div>
+        </div>
+        <div id="urlInputModal" class="modal-overlay">
+            <div class="custom-modal-box"><div class="modal-title">Paste Image URL</div><input type="text" id="imgUrlInput" class="input-field" placeholder="https://example.com/image.png"><div class="modal-actions"><button class="btn-cancel" onclick="document.getElementById('urlInputModal').classList.remove('show')">Cancel</button><button class="btn-confirm" onclick="confirmUrlPaste()">Update Image</button></div></div>
+        </div>
+
+        <div id="toast" class="toast-notification"></div>
+
+    </main>
+
+    <aside class="right-panel-menu" id="menuPanel">
+        <div class="panel-close-btn" onclick="toggleMenuSidebar()">
+            <i class="fas fa-bars"></i>
+        </div>
+        <div class="menu-content">
+            <h3 style="color:#1b5e20; margin-bottom:10px;">Menu Actions</h3>
+            <a href="7staff.html" class="panel-btn">Canteen Staff</a>
+            <a href="8complains.html" class="panel-btn">Complains</a>
+            <a href="10feedback.html" class="panel-btn">Feedback</a>
+        </div>
+    </aside>
+
+    <script>
+        function toggleMenuSidebar() {
+            document.getElementById('menuPanel').classList.toggle('open');
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById("toast"); toast.innerHTML = `<i class="fas fa-check-circle"></i> ${message}`; toast.className = "toast-notification show"; setTimeout(() => { toast.className = toast.className.replace("show", ""); }, 3000);
+        }
+
+        function showView(viewId) {
+            if (viewId === 'logout') { showLogout(); return; }
+            document.querySelectorAll('.set-nav-item').forEach(el => el.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            document.querySelectorAll('.settings-view').forEach(view => view.classList.remove('active'));
+            document.getElementById('view-' + viewId).classList.add('active');
+        }
+
+        function showLogout() { document.getElementById('logoutModal').classList.add('show'); }
+        function closeLogout() { document.getElementById('logoutModal').classList.remove('show'); }
+
+        // --- ADMIN PROFILE LOGIC ---
+        const mainEditBtn = document.getElementById('mainEditBtn');
+        const cameraIconBtn = document.getElementById('cameraIconBtn');
+        const profileEditMenu = document.getElementById('profileEditMenu');
+        const profileInputs = document.querySelectorAll('.profile-input');
+        const saveProfileBtn = document.getElementById('saveProfileBtn');
+        const adminProfilePic = document.getElementById('adminProfilePic');
+        const hiddenFileInput = document.getElementById('hiddenFileInput');
+        let initialImageSrc = adminProfilePic.src;
+        let isEditingProfile = false;
+
+        mainEditBtn.addEventListener('click', () => {
+            isEditingProfile = !isEditingProfile;
+            profileInputs.forEach(input => { input.readOnly = !isEditingProfile; });
+            mainEditBtn.className = isEditingProfile ? 'fas fa-times main-edit-icon' : 'fas fa-edit main-edit-icon';
+            cameraIconBtn.style.display = isEditingProfile ? 'flex' : 'none';
+            checkProfileChanges();
+        });
+
+        cameraIconBtn.addEventListener('click', (e) => { e.stopPropagation(); profileEditMenu.classList.toggle('show'); });
+        window.addEventListener('click', () => { profileEditMenu.classList.remove('show'); });
+
+        function checkProfileChanges() {
+            let hasChanged = false;
+            profileInputs.forEach(input => { if (input.value !== input.getAttribute('data-original')) hasChanged = true; });
+            if (adminProfilePic.src !== initialImageSrc) hasChanged = true;
+            saveProfileBtn.style.display = (hasChanged || isEditingProfile) ? 'block' : 'none';
+        }
+        profileInputs.forEach(input => { input.addEventListener('input', checkProfileChanges); });
+
+        function triggerFileInput() { hiddenFileInput.click(); }
+        hiddenFileInput.addEventListener('change', function() {
+            if (this.files && this.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) { adminProfilePic.src = e.target.result; checkProfileChanges(); }
+                reader.readAsDataURL(this.files[0]);
+            }
+        });
+
+        function openUrlModal() { document.getElementById('urlInputModal').classList.add('show'); document.getElementById('imgUrlInput').value = ''; }
+        function confirmUrlPaste() {
+            const url = document.getElementById('imgUrlInput').value;
+            if (url) { adminProfilePic.src = url; checkProfileChanges(); document.getElementById('urlInputModal').classList.remove('show'); }
+        }
+
+        function saveProfileChanges() {
+            profileInputs.forEach(input => { input.setAttribute('data-original', input.value); input.readOnly = true; });
+            initialImageSrc = adminProfilePic.src; isEditingProfile = false;
+            mainEditBtn.className = 'fas fa-edit main-edit-icon'; cameraIconBtn.style.display = 'none';
+            checkProfileChanges(); showToast("Profile changes saved successfully!");
+        }
+        function togglePasswordForm() { const section = document.getElementById('passwordFormSection'); section.style.display = section.style.display === 'none' ? 'block' : 'none'; }
+
+        // --- CANTEEN DETAILS ---
+        const canteenEditBtn = document.getElementById('canteenEditBtn');
+        const canteenInputs = document.querySelectorAll('.canteen-input'); 
+        const updateCanteenBtnWrapper = document.getElementById('updateCanteenBtnWrapper');
+        const updateLogoBtn = document.getElementById('updateLogoBtn');
+        let isEditingCanteen = false;
+
+        canteenInputs.forEach(input => {
+            if(input.type === 'checkbox') input.setAttribute('data-original', input.checked);
+            else input.setAttribute('data-original', input.value);
+            input.addEventListener('input', checkCanteenChanges);
+            input.addEventListener('change', checkCanteenChanges);
+        });
+
+        canteenEditBtn.addEventListener('click', () => {
+            isEditingCanteen = !isEditingCanteen;
+            canteenInputs.forEach(input => {
+                if(input.type === 'checkbox') input.disabled = !isEditingCanteen;
+                else input.readOnly = !isEditingCanteen;
+            });
+            canteenEditBtn.className = isEditingCanteen ? 'fas fa-times section-edit-icon' : 'fas fa-edit section-edit-icon';
+            updateLogoBtn.disabled = !isEditingCanteen;
+            checkCanteenChanges();
+        });
+
+        function checkCanteenChanges() {
+            let hasChanged = false;
+            canteenInputs.forEach(input => {
+                if(input.type === 'checkbox') { if(input.checked.toString() !== input.getAttribute('data-original')) hasChanged = true; }
+                else { if(input.value !== input.getAttribute('data-original')) hasChanged = true; }
+            });
+            updateCanteenBtnWrapper.style.display = (hasChanged && isEditingCanteen) ? 'block' : 'none';
+        }
+
+        function saveCanteenChanges() {
+            canteenInputs.forEach(input => {
+                if(input.type === 'checkbox') { input.setAttribute('data-original', input.checked); input.disabled = true; }
+                else { input.setAttribute('data-original', input.value); input.readOnly = true; }
+            });
+            isEditingCanteen = false; canteenEditBtn.className = 'fas fa-edit section-edit-icon'; updateLogoBtn.disabled = true;
+            checkCanteenChanges(); showToast("Canteen Details Updated!");
+        }
+
+        // --- PAYMENT SETTINGS LOGIC ---
+        function toggleAddCharge() { document.getElementById('newChargeForm').classList.toggle('show'); }
+        
+        // Validation Inputs
+        const nameInput = document.getElementById('newChargeName');
+        const amountInput = document.getElementById('newChargeAmount');
+
+        nameInput.addEventListener('input', function() { this.value = this.value.replace(/[^a-zA-Z\s]/g, ''); });
+        amountInput.addEventListener('input', function() { this.value = this.value.replace(/[a-zA-Z]/g, ''); });
+
+        function saveNewCharge() {
+            const name = nameInput.value;
+            const amount = amountInput.value;
+            if(name && amount) {
+                const newHtml = `
+                <div class="form-group" style="position:relative;">
+                    <label class="label-txt">${name}</label>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <input type="text" class="input-field" value="${amount}">
+                        <i class="fas fa-trash-alt" style="color:#d32f2f; cursor:pointer;" onclick="removeParent(this)"></i>
+                    </div>
+                </div>`;
+                document.getElementById('existingCharges').insertAdjacentHTML('beforeend', newHtml);
+                nameInput.value = ''; amountInput.value = '';
+                document.getElementById('newChargeForm').classList.remove('show');
+                showToast(`Successfully Added ${name}!`);
+            } else {
+                alert("Please fill both fields.");
+            }
+        }
+
+        function removeParent(element) {
+            if(confirm("Remove this charge?")) {
+                element.closest(                     '.form-group').remove();
+                showToast("Charge Removed");
+            }
+        }
+
+        const payToggles = document.querySelectorAll('.pay-toggle');
+        const savePaymentBtn = document.getElementById('savePaymentBtn');
+        payToggles.forEach(toggle => { toggle.addEventListener('change', () => { savePaymentBtn.style.display = 'block'; }); });
+        function savePaymentSettings() { savePaymentBtn.style.display = 'none'; showToast("Payment Settings Saved!"); }
+
+    </script>
+</body>
+</html>

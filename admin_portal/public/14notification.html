@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifications - CampusServe</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* --- VARIABLES (Matches your Theme) --- */
+        :root {
+            --bg-color: #f4f7f6;
+            --sidebar-bg: #e8f5e9;
+            --primary-green: #4caf50;
+            --dark-green: #1b5e20;
+            --text-dark: #333;
+            --card-radius: 12px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { display: flex; height: 100vh; background-color: var(--bg-color); overflow: hidden; }
+
+        /* --- SIDEBAR (Standard) --- */
+        .sidebar { width: 250px; background-color: #E7F3EB; padding: 20px; display: flex; flex-direction: column; border-right: 1px solid #dcdcdc; }
+        .logo { color: #007E00; font-size: 1.5rem; font-weight: bold; margin-bottom: 40px; text-align: center; }
+        .nav-links { list-style: none; }
+        .nav-links li { margin-bottom: 15px; }
+        .nav-links a { text-decoration: none; color: var(--text-dark); font-size: 1rem; font-weight: 500; display: block; padding: 10px 15px; border-radius: 16px; transition: 0.3s; }
+        .nav-links a.active { background-color: #fff; color: #016301; font-size: 18px; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .nav-links a:hover { background-color: #c8e6c9; }
+
+        /* --- MAIN CONTENT --- */
+        .main-content { flex: 1; padding: 20px 30px; overflow-y: auto; display: flex; flex-direction: column; }
+        
+        /* Header */
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .page-title { font-size: 1.8rem; font-weight: bold; color: var(--dark-green); display: flex; align-items: center; gap: 10px; }
+        .mark-read-btn { background: #E8F5E9; color: var(--dark-green); border: 1px solid #C8E6C9; padding: 8px 15px; border-radius: 20px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: 0.3s; }
+        .mark-read-btn:hover { background: #C8E6C9; }
+
+        /* --- NOTIFICATION FILTERS --- */
+        .filter-tabs { display: flex; gap: 15px; margin-bottom: 20px; border-bottom: 1px solid #ddd; padding-bottom: 10px; }
+        .tab { padding: 8px 15px; cursor: pointer; color: #777; font-weight: 600; position: relative; transition: 0.3s; }
+        .tab.active { color: var(--dark-green); }
+        .tab.active::after { content: ''; position: absolute; bottom: -11px; left: 0; width: 100%; height: 3px; background: var(--dark-green); border-radius: 3px 3px 0 0; }
+        .badge { background: #ef5350; color: white; padding: 2px 6px; border-radius: 10px; font-size: 0.7rem; vertical-align: top; margin-left: 5px; }
+
+        /* --- NOTIFICATION LIST --- */
+        .notif-list { display: flex; flex-direction: column; gap: 15px; }
+
+        .notif-card {
+            background: #fff; padding: 20px; border-radius: 12px; display: flex; align-items: flex-start; gap: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.03); transition: transform 0.2s, background-color 0.3s; position: relative; border-left: 5px solid transparent;
+        }
+        .notif-card:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.08); }
+        
+        /* Unread Style */
+        .notif-card.unread { background-color: #f1f8e9; border-left-color: var(--primary-green); }
+        .notif-card.unread::after { content: ''; position: absolute; top: 15px; right: 15px; width: 10px; height: 10px; background: #ef5350; border-radius: 50%; }
+
+        /* Icons */
+        .notif-icon-box {
+            width: 45px; height: 45px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0;
+        }
+        .icon-order { background: #e8f5e9; color: #2e7d32; }
+        .icon-alert { background: #ffebee; color: #c62828; }
+        .icon-system { background: #e3f2fd; color: #1565c0; }
+        .icon-money { background: #fff8e1; color: #f9a825; }
+
+        /* Content */
+        .notif-content { flex: 1; }
+        .notif-header { display: flex; justify-content: space-between; margin-bottom: 5px; }
+        .notif-title { font-weight: bold; color: #333; font-size: 1rem; }
+        .notif-time { font-size: 0.8rem; color: #888; }
+        .notif-msg { color: #555; font-size: 0.9rem; line-height: 1.4; margin-bottom: 10px; }
+
+        /* Actions inside Card */
+        .notif-actions { display: flex; gap: 10px; }
+        .btn-action { padding: 6px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; text-decoration: none; cursor: pointer; transition: 0.2s; }
+        
+        .btn-view { background: #fff; border: 1px solid #ccc; color: #555; }
+        .btn-view:hover { background: #eee; }
+        
+        .btn-primary { background: var(--dark-green); color: white; border: none; }
+        .btn-primary:hover { opacity: 0.9; }
+
+        /* --- EMPTY STATE --- */
+        .empty-state { text-align: center; padding: 50px; color: #aaa; display: none; }
+        .empty-state i { font-size: 3rem; margin-bottom: 10px; }
+
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="logo">CampusServe<br>Canteen</div>
+        <ul class="nav-links">
+            <li><a href="2dashboard.html">Dashboard</a></li>
+            <li><a href="3order_management.html">Orders</a></li>
+            <li><a href="4menu_management.html">Menu Management</a></li>
+            <li><a href="13transaction.html">Transactions</a></li>
+            <li><a href="6users.html">Users</a></li>
+            <li><a href="5analytics.html">Analytics</a></li>
+            <li><a href="11announcement.html">Announcements</a></li>
+            <li><a href="9settings.html">Settings</a></li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        <header>
+            <div class="page-title">
+                <i class="fas fa-bell"></i> Notifications
+            </div>
+            <button class="mark-read-btn" onclick="markAllRead()"><i class="fas fa-check-double"></i> Mark all as read</button>
+        </header>
+
+        <div class="filter-tabs">
+            <div class="tab active" onclick="filterNotifs('all', this)">All</div>
+            <div class="tab" onclick="filterNotifs('order', this)">Orders <span class="badge">2</span></div>
+            <div class="tab" onclick="filterNotifs('alert', this)">Alerts <span class="badge">1</span></div>
+            <div class="tab" onclick="filterNotifs('system', this)">System</div>
+        </div>
+
+        <div class="notif-list" id="notificationList">
+
+            <div class="notif-card unread" data-type="alert">
+                <div class="notif-icon-box icon-alert"><i class="fas fa-exclamation-triangle"></i></div>
+                <div class="notif-content">
+                    <div class="notif-header">
+                        <span class="notif-title">Low Stock Alert</span>
+                        <span class="notif-time">2 mins ago</span>
+                    </div>
+                    <p class="notif-msg"><strong>Veg Burger</strong> is running low (Only 5 items remaining). Consider restocking or disabling the item.</p>
+                    <div class="notif-actions">
+                        <a href="12restock.html" class="btn-action btn-primary">Restock Now</a>
+                        <button class="btn-action btn-view" onclick="dismiss(this)">Dismiss</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="notif-card unread" data-type="order">
+                <div class="notif-icon-box icon-money"><i class="fas fa-coins"></i></div>
+                <div class="notif-content">
+                    <div class="notif-header">
+                        <span class="notif-title">Cash Verification Needed</span>
+                        <span class="notif-time">10 mins ago</span>
+                    </div>
+                    <p class="notif-msg">New Cash Order <strong>#47768</strong> by Yuvan Kaur is waiting for payment confirmation.</p>
+                    <div class="notif-actions">
+                        <a href="3order_management.html" class="btn-action btn-primary">Verify Payment</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="notif-card" data-type="order">
+                <div class="notif-icon-box icon-order"><i class="fas fa-shopping-bag"></i></div>
+                <div class="notif-content">
+                    <div class="notif-header">
+                        <span class="notif-title">New Order Received</span>
+                        <span class="notif-time">1 hour ago</span>
+                    </div>
+                    <p class="notif-msg">Order <strong>#16265</strong> (UPI) placed successfully. It has been sent to the kitchen queue.</p>
+                    <div class="notif-actions">
+                        <a href="3order_management.html" class="btn-action btn-view">View Order</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="notif-card" data-type="system">
+                <div class="notif-icon-box icon-system"><i class="fas fa-sync-alt"></i></div>
+                <div class="notif-content">
+                    <div class="notif-header">
+                        <span class="notif-title">Daily Report Generated</span>
+                        <span class="notif-time">Yesterday</span>
+                    </div>
+                    <p class="notif-msg">Your daily sales report for <strong>Dec 11, 2025</strong> is ready for download.</p>
+                    <div class="notif-actions">
+                        <a href="5analytics.html" class="btn-action btn-view"><i class="fas fa-download"></i> Download PDF</a>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="empty-state" id="emptyState">
+            <i class="far fa-bell-slash"></i>
+            <p>No notifications here!</p>
+        </div>
+
+    </main>
+
+    <script>
+        function filterNotifs(type, tabElement) {
+            // Update Tabs
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            tabElement.classList.add('active');
+
+            // Filter Cards
+            const cards = document.querySelectorAll('.notif-card');
+            let visibleCount = 0;
+
+            cards.forEach(card => {
+                if (type === 'all' || card.getAttribute('data-type') === type) {
+                    card.style.display = 'flex';
+                    visibleCount++;
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+
+            // Toggle Empty State
+            const emptyState = document.getElementById('emptyState');
+            emptyState.style.display = (visibleCount === 0) ? 'block' : 'none';
+        }
+
+        function markAllRead() {
+            document.querySelectorAll('.notif-card.unread').forEach(card => {
+                card.classList.remove('unread');
+            });
+            // Optional: Update badge counts to 0
+            document.querySelectorAll('.badge').forEach(b => b.style.display = 'none');
+            alert("All notifications marked as read!");
+        }
+
+        function dismiss(btn) {
+            const card = btn.closest('.notif-card');
+            card.style.opacity = '0';
+            setTimeout(() => {
+                card.remove();
+            }, 300);
+        }
+    </script>
+</body>
+</html>
